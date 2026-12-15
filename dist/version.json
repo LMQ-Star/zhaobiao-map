@@ -1,15 +1,14 @@
 {
-  "webVer": "2.2",
+  "webVer": "2.3",
   "apkCode": 7,
   "apkName": "1.5.3",
   "notes": [
-    "新增「按村/文件夹」自动分组筛选，列表和地图可只看某一个村",
-    "右下角新增「👁 小眼睛」一键隐藏/显示地图图标，看卫星图找路不遮挡",
-    "地图圆点按缩放级别自动变小变精致，不再糊成一团挡屋顶",
-    "按维修次数自动分级提醒：修过2次标橙色注意，修过3次以上画红圈标红重点关注"
+    "导入奥维/KML标注时，自动把资产编号、用户编号、电话、大屋、地址、备注拆分填进对应栏，不再全堆在地址栏里",
+    "自动识别奥维里的村/片区文件夹名称，直接归进「所属村」分组",
+    "按地址自动分村支持识别「居委会/社区」，分组更准确"
   ],
-  "htmlUrl": "https://lmq-star.github.io/zhaobiao-map/dist/app.html,https://fastly.jsdelivr.net/gh/LMQ-Star/zhaobiao-map@v2.2/dist/app.html,https://raw.githubusercontent.com/LMQ-Star/zhaobiao-map/v2.2/dist/app.html",
-  "htmlSha256": "fcd1a6d68dd29a677bc5dc6185d4d625a370cff84fa85e25fa67066d911c6329",
-  "apkUrl": "https://lmq-star.github.io/zhaobiao-map/dist/app.apk,https://fastly.jsdelivr.net/gh/LMQ-Star/zhaobiao-map@v2.2/dist/app.apk,https://raw.githubusercontent.com/LMQ-Star/zhaobiao-map/v2.2/dist/app.apk",
-  "apkSha256": "e3182b98bf7cd0c387dbed35df376ca5f24ebc3c731dfa997dfffeb243f88527"
+  "htmlUrl": "https://lmq-star.github.io/zhaobiao-map/dist/app.html,https://fastly.jsdelivr.net/gh/LMQ-Star/zhaobiao-map@v2.3/dist/app.html,https://raw.githubusercontent.com/LMQ-Star/zhaobiao-map/v2.3/dist/app.html",
+  "htmlSha256": "9ef7e91b8b43c14430549ae5193d8c7947e254680bf85c180272a9bb6da69516",
+  "apkUrl": "https://lmq-star.github.io/zhaobiao-map/dist/app.apk,https://fastly.jsdelivr.net/gh/LMQ-Star/zhaobiao-map@v2.3/dist/app.apk,https://raw.githubusercontent.com/LMQ-Star/zhaobiao-map/v2.3/dist/app.apk",
+  "apkSha256": "a168bea933a37d7ee67abb17eefecf38fdec6d0acb0061576d92a0fa67f91a33"
 }

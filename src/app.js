@@ -39,7 +39,7 @@
   const cleanCs = () => S.cs.map(({ id, c, n, u, p, h, a, nt, v, d, td, photos, log, lat, lng }) => ({ id, c, n, u, p, h, a, nt, v: v || '', d, td: td || 0, photos: photos || 0, log: log || [], lat, lng }));
   function villageOf(c) {
     if (c.v) return c.v;
-    const m = (c.a || '').match(/([\u4e00-\u9fa5]{1,5}村)/);
+    const m = (c.a || '').match(/([\u4e00-\u9fa5]{1,5}(?:村|社区|居委会))/);
     if (m) return m[1];
     if (c.h) return c.h;
     return '未分组';
@@ -840,7 +840,7 @@
     if (!res || (!res.updates.length && !res.adds.length)) return toast('没有可导入的内容');
     undoSnap = JSON.stringify(cleanCs());
     for (const u of res.updates) { const c = byId(u.id); if (c) { c.lat = u.lat; c.lng = u.lng; } }
-    for (const a of res.adds) S.cs.push(norm({ n: a.n, a: a.a, lat: a.lat, lng: a.lng }));
+    for (const a of res.adds) S.cs.push(norm({ n: a.n, c: a.c, u: a.u, p: a.p, h: a.h, a: a.a, v: a.v, nt: a.nt, lat: a.lat, lng: a.lng }));
     rebuildIndex(); persist(); close('mKml'); S.filter = 'all'; syncChips(); renderList();
     const lls = S.cs.filter(c => c.lat != null).map(c => [c.lat, c.lng]);
     if (lls.length) M.fitBounds(lls); else M.draw();

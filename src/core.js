@@ -112,7 +112,7 @@
       if (c.lat == null || c.lng == null) continue;
       const w = gcj2wgs(c.lat, c.lng);
       const desc = [c.c && '资产编号: ' + c.c, c.u && '用户编号: ' + c.u, c.p && '电话: ' + c.p,
-        c.h && '大屋: ' + c.h, c.a && '地址: ' + c.a, c.nt && '备注: ' + c.nt].filter(Boolean).join('\n');
+        c.v && '所属村: ' + c.v, c.h && '大屋: ' + c.h, c.a && '地址: ' + c.a, c.nt && '备注: ' + c.nt].filter(Boolean).join('\n');
       out.push('<Placemark><name>' + xmlEsc(c.n || '未命名') + '</name><description>' + xmlEsc(desc) +
         '</description><styleUrl>#s1</styleUrl><Point><coordinates>' + w[1].toFixed(6) + ',' + w[0].toFixed(6) + ',0</coordinates></Point></Placemark>');
     }
@@ -134,16 +134,66 @@
     .replace(/&apos;/g, "'").replace(/&#(\d+);/g, (_, n) => String.fromCharCode(+n)).replace(/&amp;/g, '&')
     .replace(/[ \t]+/g, ' ').replace(/\s*\n\s*/g, '\n').trim();
 
+  function parseDesc(desc) {
+    const res = { c: '', u: '', p: '', h: '', a: '', v: '', nt: '' }, rest = [];
+    const normTxt = String(desc || '')
+      .replace(/(?:^|[\s;；]+)(资产编号|表计编号|电能表编号|表号|用户编号|户号|联系电话|手机|电话|大屋\s*\/\s*院子|大屋|院子|用电地址|地址|所属村|文件夹|备注|说明)\s*[:：]/g, '\n$1:');
+    const map = [
+      [/^(资产编号|表计编号|电能表编号|表号)$/, 'c'],
+      [/^(用户编号|户号)$/, 'u'],
+      [/^(联系电话|手机|电话)$/, 'p'],
+      [/^(大屋\s*\/\s*院子|大屋|院子)$/, 'h'],
+      [/^(用电地址|地址)$/, 'a'],
+      [/^(所属村|文件夹)$/, 'v'],
+      [/^(备注|说明)$/, 'nt']
+    ];
+    for (const raw of normTxt.split(/\n+/)) {
+      const line = raw.trim(); if (!line) continue;
+      const m = line.match(/^([^:：]{1,10})\s*[:：]\s*(.*)$/);
+      let hit = '';
+      if (m) for (let i = 0; i < map.length; i++) if (map[i][0].test(m[1].trim())) { hit = map[i][1]; break; }
+      if (hit) {
+        const val = m[2].trim();
+        if (val) res[hit] = res[hit] ? (res[hit] + ' ' + val) : val;
+      } else rest.push(line);
+    }
+    if (rest.length) {
+      const extra = rest.join(' ');
+      if (!res.a) res.a = extra.slice(0, 80);
+      else res.nt = res.nt ? (res.nt + ' ' + extra) : extra;
+    }
+    if (!res.p) {
+      const pm = (res.a + ' ' + res.nt).match(/1[3-9]\d{9}/);
+      if (pm) res.p = pm[0];
+    }
+    return res;
+  }
+
   function parseKml(text) {
-    const out = [], re = /<Placemark[\s\S]*?<\/Placemark>/gi; let m;
-    while ((m = re.exec(String(text || '')))) {
-      const b = m[0], co = b.match(/<coordinates[^>]*>([\s\S]*?)<\/coordinates>/i);
+    const s = String(text || ''), out = [], stack = [];
+    const skipDir = /^(我的位置|本地收藏夹|台区用户|未分组|默认文件夹|收藏夹)(\[\d+\])?$/;
+    const re = /<Folder\b[^>]*>|<\/Folder>|<Placemark\b[\s\S]*?<\/Placemark>/gi;
+    let m;
+    while ((m = re.exec(s))) {
+      const tok = m[0];
+      if (/^<Folder/i.test(tok)) {
+        const rest = s.slice(re.lastIndex, re.lastIndex + 400);
+        const cut = rest.search(/<(?:Folder|Placemark|\/Folder)\b/i);
+        const head = cut >= 0 ? rest.slice(0, cut) : rest;
+        const fn = head.match(/<name[^>]*>([\s\S]*?)<\/name>/i);
+        stack.push(fn ? decodeXml(fn[1]).replace(/\[\d+\]$/, '').trim() : '');
+        continue;
+      }
+      if (/^<\/Folder/i.test(tok)) { stack.pop(); continue; }
+      const co = tok.match(/<coordinates[^>]*>([\s\S]*?)<\/coordinates>/i);
       const cm = co && co[1].match(/(-?\d+\.?\d*)\s*,\s*(-?\d+\.?\d*)/);
       if (!cm) continue;
       const lng = +cm[1], lat = +cm[2];
       if (!isFinite(lat) || !isFinite(lng) || Math.abs(lat) > 90 || Math.abs(lng) > 180) continue;
-      const nm = b.match(/<name[^>]*>([\s\S]*?)<\/name>/i), ds = b.match(/<description[^>]*>([\s\S]*?)<\/description>/i);
-      out.push({ name: decodeXml(nm ? nm[1] : ''), desc: decodeXml(ds ? ds[1] : ''), lat, lng });
+      const nm = tok.match(/<name[^>]*>([\s\S]*?)<\/name>/i), ds = tok.match(/<description[^>]*>([\s\S]*?)<\/description>/i);
+      let folder = '';
+      for (let i = stack.length - 1; i >= 0; i--) if (stack[i] && !skipDir.test(stack[i])) { folder = stack[i]; break; }
+      out.push({ name: decodeXml(nm ? nm[1] : ''), desc: decodeXml(ds ? ds[1] : ''), folder, lat, lng });
     }
     return out;
   }
@@ -232,7 +282,8 @@
           updates.push({ id: hit.id, lat: +ll[0].toFixed(6), lng: +ll[1].toFixed(6), how, n: hit.n, pn: nm });
         }
       } else if (p.name || p.desc) {
-        adds.push({ n: (p.name || '').slice(0, 60) || '未命名标注', a: (p.desc || '').replace(/\n/g, ' ').slice(0, 80),
+        const f = parseDesc(p.desc);
+        adds.push({ n: (p.name || '').slice(0, 60) || '未命名标注', c: f.c, u: f.u, p: f.p, h: f.h, a: f.a, v: f.v || p.folder || '', nt: f.nt,
           lat: +ll[0].toFixed(6), lng: +ll[1].toFixed(6), from: 'kml' });
       } else unmatched.push(p);
     }

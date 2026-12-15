@@ -155,6 +155,25 @@ function ok(name, cond, extra) {
   const mt4 = C.matchPoints(multiPts, multiRoster, { fromWgs: true });
   ok('奥维多人顿号合标与括号备注全部自动匹配', mt4.updates.length === 3, JSON.stringify(mt4.updates));
 
+  console.log('\n[10] KML 结构化字段与文件夹自动识别');
+  const folderKml = `<?xml version="1.0" encoding="UTF-8"?><kml><Document>
+    <Folder><name>古山村</name>
+      <Placemark><name>龙志刚(有光伏)</name><description>资产编号: 4304210000000092
+用户编号: 1002340092
+电话: 13873401092
+大屋: 富民路片区
+地址: 硫市镇古山村富民路92号
+备注: 屋顶有光伏</description><Point><coordinates>112.4581,26.7102,0</coordinates></Point></Placemark>
+    </Folder></Document></kml>`;
+  const fpts = C.parseKml(folderKml);
+  ok('识别 KML 文件夹为所属村', fpts.length === 1 && fpts[0].folder === '古山村', JSON.stringify(fpts));
+  const fmt = C.matchPoints(fpts, [], { fromWgs: true });
+  const a0 = fmt.adds[0] || {};
+  ok('资产编号/用户编号/电话/大屋/地址/所属村/备注全部自动归位',
+    a0.c === '4304210000000092' && a0.u === '1002340092' && a0.p === '13873401092' &&
+    a0.h === '富民路片区' && a0.a === '硫市镇古山村富民路92号' && a0.v === '古山村' && a0.nt === '屋顶有光伏',
+    JSON.stringify(a0));
+
   console.log('\n结果：' + pass + ' 通过，' + fail + ' 失败\n');
   process.exit(fail ? 1 : 0);
 })();
