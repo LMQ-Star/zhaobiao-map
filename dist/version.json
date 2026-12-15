@@ -1,15 +1,15 @@
 {
-  "webVer": "1.5.1",
-  "apkCode": 5,
-  "apkName": "1.4",
+  "webVer": "1.5.2",
+  "apkCode": 6,
+  "apkName": "1.5.2",
   "notes": [
     "地图放大缩小不再闪烁、不出现黑方块，看卫星图更顺滑",
     "点「导航过去」直接打开高德地图 App 算路线，不用再点网页",
     "密码锁和防截屏改成在「⋮ 更多」里自由开关，默认直接能用",
-    "新增「一键更新」中文更新说明页面，修复更新校验提示问题"
+    "新增大白话更新说明窗口，改用 GitHub Pages 实时源彻底消除缓存失败"
   ],
-  "htmlUrl": "https://fastly.jsdelivr.net/gh/LMQ-Star/zhaobiao-map@v1.5.1/dist/app.html,https://gcore.jsdelivr.net/gh/LMQ-Star/zhaobiao-map@v1.5.1/dist/app.html,https://raw.githubusercontent.com/LMQ-Star/zhaobiao-map/v1.5.1/dist/app.html",
+  "htmlUrl": "https://lmq-star.github.io/zhaobiao-map/dist/app.html,https://fastly.jsdelivr.net/gh/LMQ-Star/zhaobiao-map@v1.5.2/dist/app.html,https://raw.githubusercontent.com/LMQ-Star/zhaobiao-map/v1.5.2/dist/app.html",
   "htmlSha256": "e58e4cb1504618fe956a8b80bfa4c424bf2a9387ccb316bb5b7d3da022fe77ba",
-  "apkUrl": "https://fastly.jsdelivr.net/gh/LMQ-Star/zhaobiao-map@v1.5.1/dist/app.apk,https://gcore.jsdelivr.net/gh/LMQ-Star/zhaobiao-map@v1.5.1/dist/app.apk,https://raw.githubusercontent.com/LMQ-Star/zhaobiao-map/v1.5.1/dist/app.apk",
-  "apkSha256": "f1cb707c96ada5d445d378217f263ca37655ac1af2714ca2ae14dfc6a8e93e4f"
+  "apkUrl": "https://lmq-star.github.io/zhaobiao-map/dist/app.apk,https://fastly.jsdelivr.net/gh/LMQ-Star/zhaobiao-map@v1.5.2/dist/app.apk,https://raw.githubusercontent.com/LMQ-Star/zhaobiao-map/v1.5.2/dist/app.apk",
+  "apkSha256": "50d0fb293815addcb9d1321ef906e24f72dcd3771f86aa9f7339f50a5c57a8e0"
 }

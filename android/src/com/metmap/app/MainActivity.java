@@ -36,13 +36,12 @@ import org.json.JSONObject;
 
 public class MainActivity extends Activity {
     private static final String APP_URL = "https://metmap.local/index.html";
-    // 内置 GitHub 仓库多节点（国内免梯子优先走 jsDelivr CDN，失败自动回退 GitHub Raw）
+    // 首选 GitHub Pages（0 强缓存、30秒生效、国内直连），失败自动回退 GitHub Raw
     private static final String DEF_UPD_URL =
-        "https://fastly.jsdelivr.net/gh/LMQ-Star/zhaobiao-map@main/dist/version.json," +
-        "https://gcore.jsdelivr.net/gh/LMQ-Star/zhaobiao-map@main/dist/version.json," +
+        "https://lmq-star.github.io/zhaobiao-map/dist/version.json," +
         "https://raw.githubusercontent.com/LMQ-Star/zhaobiao-map/main/dist/version.json";
-    private static final int APK_CODE = 5;
-    private static final String APK_NAME = "1.4";
+    private static final int APK_CODE = 6;
+    private static final String APK_NAME = "1.5.2";
     private static final int REQ_FILE = 1001;
     private static final int REQ_PERM = 1002;
     private WebView web;
