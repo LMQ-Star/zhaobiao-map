@@ -1,14 +1,12 @@
 {
-  "webVer": "3.6",
+  "webVer": "3.7",
   "apkCode": 7,
   "apkName": "1.5.3",
   "notes": [
-    "新增「清除定位（退回待定位）」功能：定位点错了不用删户！在个人资料弹窗的定位栏右侧点「清除定位」，只清掉坐标退回「待定位」，姓名/表号/电话/维修账全部保留",
-    "「用户」页多选批量操作栏同步新增「清定位」按钮，勾选点错的户可一键批量退回「待定位」",
-    "底部的删除按钮改名为「彻底删除这一户（连档案一起删）」，避免和清除定位搞混"
+    "全软件防误删加固：全面排查每一处删除与清空入口，补齐删除单条维修记录、清理离线卫星图缓存、以及导入时勾选清空数据的二次弹窗确认，确保没有任何删除操作是一点就没的"
   ],
-  "htmlUrl": "https://lmq-star.github.io/zhaobiao-map/dist/app.html,https://fastly.jsdelivr.net/gh/LMQ-Star/zhaobiao-map@v3.6/dist/app.html,https://raw.githubusercontent.com/LMQ-Star/zhaobiao-map/v3.6/dist/app.html",
-  "htmlSha256": "0cc3500d27fa7b9973738bfbd38a1f22eeb5239e07f6a350d04834e43104ddf5",
-  "apkUrl": "https://lmq-star.github.io/zhaobiao-map/dist/app.apk,https://fastly.jsdelivr.net/gh/LMQ-Star/zhaobiao-map@v3.6/dist/app.apk,https://raw.githubusercontent.com/LMQ-Star/zhaobiao-map/v3.6/dist/app.apk",
-  "apkSha256": "4453cf9159495124b0b4d99c63c0090f48ddb6124593c86e9eb9063300aa8cb1"
+  "htmlUrl": "https://lmq-star.github.io/zhaobiao-map/dist/app.html,https://fastly.jsdelivr.net/gh/LMQ-Star/zhaobiao-map@v3.7/dist/app.html,https://raw.githubusercontent.com/LMQ-Star/zhaobiao-map/v3.7/dist/app.html",
+  "htmlSha256": "b306c65e6ace164ca532bdf50d9c4699a599b67d3326481e12539886b05ac46e",
+  "apkUrl": "https://lmq-star.github.io/zhaobiao-map/dist/app.apk,https://fastly.jsdelivr.net/gh/LMQ-Star/zhaobiao-map@v3.7/dist/app.apk,https://raw.githubusercontent.com/LMQ-Star/zhaobiao-map/v3.7/dist/app.apk",
+  "apkSha256": "b5d34ea22134cf86a15588fa6a067610d9932c89726c62f93d70874d9b882385"
 }

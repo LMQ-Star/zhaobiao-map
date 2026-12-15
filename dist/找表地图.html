@@ -1758,7 +1758,11 @@ textarea{min-height:120px;resize:vertical;font-family:ui-monospace,Menlo,monospa
     box.querySelectorAll('button[data-lp]').forEach(b => b.onclick = () => {
       $('camPick').value = ''; $('camPick').dataset.for = c.id; $('camPick').dataset.log = b.dataset.lp; $('camPick').click();
     });
-    box.querySelectorAll('button[data-li]').forEach(b => b.onclick = () => { c.log.splice(+b.dataset.li, 1); rebuildIndex(); persist(); renderLogs(c); });
+    box.querySelectorAll('button[data-li]').forEach(b => b.onclick = () => {
+      const idx = +b.dataset.li, it = c.log[idx];
+      if (!confirm('确定删除这条维修记录？\n' + (it ? (it.t + ' ' + it.m) : ''))) return;
+      c.log.splice(idx, 1); rebuildIndex(); persist(); renderLogs(c);
+    });
   }
   function nowParts() {
     const td = new Date(), p = n => ('0' + n).slice(-2);
@@ -1974,7 +1978,10 @@ textarea{min-height:120px;resize:vertical;font-family:ui-monospace,Menlo,monospa
   function doImport() {
     const p = (parsed && parsed.rows) ? parsed : doParse();
     if (!p || !p.rows.length) return toast('没认出数据，检查一下格式');
-    if ($('impClr') && $('impClr').checked) { S.cs = []; S.sel = null; $('impClr').checked = false; }
+    if ($('impClr') && $('impClr').checked) {
+      if (S.cs.length && !confirm('你勾选了「导入前先清空」，将清空当前全部 ' + S.cs.length + ' 户后再导入，确定继续？')) return;
+      S.cs = []; S.sel = null; $('impClr').checked = false;
+    }
     const byC = new Map(), byU = new Map(), byNA = new Map(), byNameLoc = new Map();
     const addNameLoc = (nm, c) => {
       for (const seg of String(nm || '').split(/[、，,\/;；]+/)) {
@@ -2052,6 +2059,7 @@ textarea{min-height:120px;resize:vertical;font-family:ui-monospace,Menlo,monospa
     if (!res || (!res.updates.length && !res.adds.length)) return toast('没有可导入的内容');
     undoSnap = JSON.stringify(cleanCs());
     if ($('kmlClr') && $('kmlClr').checked) {
+      if (S.cs.length && !confirm('你勾选了「导入前先清空」，将清空当前全部 ' + S.cs.length + ' 户后再导入，确定继续？')) return;
       S.cs = []; S.sel = null; $('kmlClr').checked = false;
       const fresh = C.matchPoints(kmlPts, [], { fromWgs: $('kmlSys').value === 'wgs', overwrite: true });
       for (const a of fresh.adds) S.cs.push(norm({ n: a.n, o: a.o, c: a.c, u: a.u, p: a.p, h: a.h, a: a.a, v: a.v, nt: a.nt, lat: a.lat, lng: a.lng }));
@@ -2274,7 +2282,7 @@ textarea{min-height:120px;resize:vertical;font-family:ui-monospace,Menlo,monospa
     if (act === 'autonext') { S.autoNext = !S.autoNext; persist(); return renderMore(); }
     if (act === 'weather') { switchTab('map'); toast('正在查询今日天气…', 1500); return checkMorningWeather(true); }
     if (act === 'cacheMap') { switchTab('map'); return cacheAreaTiles(); }
-    if (act === 'clrCache') { await tileClear(); return toast('已清理离线地图缓存'); }
+    if (act === 'clrCache') { if (!confirm('确定清理已缓存的离线卫星图吗？')) return; await tileClear(); return toast('已清理离线地图缓存'); }
     if (act === 'bak') {
       let key = S.key, salt = S.salt;
       if (!key) {

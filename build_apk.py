@@ -116,7 +116,7 @@ def main():
     # 7. 自动生成热更新 / 整包更新清单 dist/version.json（指向版本 tag 避免 CDN 旧缓存，SHA-256 100% 匹配）
     sha = lambda p: hashlib.sha256(open(p, 'rb').read()).hexdigest()
     repo = 'LMQ-Star/zhaobiao-map'
-    web_ver = '3.6'
+    web_ver = '3.7'
     ref = 'v' + web_ver
     mirrors = lambda f: ','.join([
         f'https://lmq-star.github.io/zhaobiao-map/dist/{f}',
@@ -127,7 +127,7 @@ def main():
         'webVer': web_ver,
         'apkCode': 7,
         'apkName': '1.5.3',
-        'notes': ['新增「清除定位（退回待定位）」功能：定位点错了不用删户！在个人资料弹窗的定位栏右侧点「清除定位」，只清掉坐标退回「待定位」，姓名/表号/电话/维修账全部保留', '「用户」页多选批量操作栏同步新增「清定位」按钮，勾选点错的户可一键批量退回「待定位」', '底部的删除按钮改名为「彻底删除这一户（连档案一起删）」，避免和清除定位搞混'],
+        'notes': ['全软件防误删加固：全面排查每一处删除与清空入口，补齐删除单条维修记录、清理离线卫星图缓存、以及导入时勾选清空数据的二次弹窗确认，确保没有任何删除操作是一点就没的'],
         'htmlUrl': mirrors('app.html'),
         'htmlSha256': sha(os.path.join(DIST, 'app.html')),
         'apkUrl': mirrors('app.apk'),
