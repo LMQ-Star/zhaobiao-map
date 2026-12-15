@@ -60,6 +60,7 @@ button.wide{width:100%}
 .badge.near{background:#dcfce7;color:#15803d;font-weight:600}
 .badge.pv{background:#fef9c3;color:#854d0e}
 .badge.dev{background:#f3e8ff;color:#7e22ce}
+.badge.ev{background:#cffafe;color:#0e7490}
 .badge.hot{background:#fee2e2;color:#b91c1c;font-weight:600}
 .logbox{margin-top:6px;border:1px solid var(--line);border-radius:9px;padding:6px 8px;background:#fafbfc}
 .logrow{display:flex;align-items:center;gap:6px;padding:5px 0;border-bottom:1px solid #f1f3f5;font-size:12.5px;flex-wrap:wrap}
@@ -91,7 +92,7 @@ button.wide{width:100%}
 .jcard-acts .jb-done{background:#f0fdf4;border-color:#bbf7d0;color:#15803d}
 .jcard-acts .jb-call{background:#ecfdf5;border-color:#a7f3d0;color:#047857}
 
-.crosshair{position:fixed;left:50%;top:46%;transform:translate(-50%,-50%);z-index:900;pointer-events:none;display:none;width:66px;height:66px}
+.crosshair{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:900;pointer-events:none;display:none;width:66px;height:66px}
 .crosshair.on{display:block}
 .crosshair:before,.crosshair:after{content:"";position:absolute;background:rgba(220,38,38,.85)}
 .crosshair:before{left:50%;top:0;width:2px;height:100%;margin-left:-1px}
@@ -119,9 +120,9 @@ button.wide{width:100%}
 .count{color:var(--tx2);font-size:12px}
 .vsel-btn{margin-left:auto;height:28px;padding:0 9px;font-size:12px;border-radius:8px;background:#f3f4f6;border:1px solid var(--line);color:#374151;font-weight:600}
 .vsel-btn.on{background:#111827;border-color:#111827;color:#fff}
-.vsel{width:auto;max-width:128px;height:28px;padding:0 6px;font-size:12px;border-radius:8px;background:#f3f4f6;border:1px solid var(--line);color:#374151}
+.vsel{width:auto;max-width:146px;height:28px;padding:0 6px;font-size:12px;border-radius:8px;background:#f3f4f6;border:1px solid var(--line);color:#374151}
 .tab-jobs .vsel,.tab-jobs .vsel-btn{display:none}
-.batchbar{position:fixed;left:8px;right:8px;bottom:calc(var(--tab-h) + 8px);z-index:955;display:none;gap:5px;align-items:center;
+.batchbar{position:fixed;left:8px;right:8px;bottom:calc(var(--tab-h) + 8px);z-index:955;display:none;gap:4px;align-items:center;flex-wrap:wrap;
   background:#fff;border:1px solid var(--line);border-radius:13px;padding:7px 8px;box-shadow:0 6px 22px rgba(0,0,0,.18)}
 .batchbar.on{display:flex}
 .batchbar button{height:32px;padding:0 8px;font-size:12px;border-radius:8px;font-weight:600}
@@ -133,6 +134,12 @@ button.wide{width:100%}
 .list{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:6px 10px 14px}
 .row{display:flex;flex-direction:column;gap:6px;padding:10px 11px;margin-bottom:7px;background:#fff;border:1px solid #eef0f2;border-radius:12px}
 .row.sel{background:#eef4ff;border-color:#bfdbfe}
+.gbox{background:#fff;border:1px solid #c7d2fe;border-radius:12px;margin-bottom:8px;overflow:hidden}
+.gbox-head{display:flex;align-items:center;gap:8px;padding:10px 11px;background:#eef2ff;cursor:pointer}
+.gbox-head .gt{font-weight:700;font-size:14.5px;color:#1e1b4b;flex:1;min-width:0}
+.gbox-head .gt small{font-weight:500;font-size:12px;color:#4f46e5;margin-left:4px}
+.gbox-acts{display:flex;gap:5px;flex-wrap:wrap;padding:6px 10px;background:#fff;border-top:1px solid #e0e7ff}
+.gbox-body{padding:6px 8px 2px;background:#f8fafc;border-top:1px solid #e0e7ff}
 .row-top{display:flex;align-items:flex-start;gap:8px;cursor:pointer}
 .row-top:active{opacity:.7}
 .row .nm{font-weight:600;font-size:15px}

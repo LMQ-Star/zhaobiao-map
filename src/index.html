@@ -31,7 +31,7 @@
   <header class="top" id="topBar">
     <div class="searchrow">
       <div class="qwrap">
-        <input id="q" type="search" placeholder="搜户名 / 编号 / 电话 / 大屋" autocomplete="off" spellcheck="false">
+        <input id="q" type="search" placeholder="搜户名 / 表号后几位 / 电话 / 台区" autocomplete="off" spellcheck="false">
         <button id="btnClear" aria-label="清空搜索">✕</button>
       </div>
       <button id="btnAdd" class="topbtn users-only">＋新建</button>
@@ -60,7 +60,7 @@
 
   <div id="bindbar" class="bindbar">
     <div class="bindtxt" id="bindtxt"></div>
-    <button id="btnUseMe" class="ghost" style="display:none">用位置</button>
+    <button id="btnUseMe" class="ghost">◎回我这</button>
     <button id="btnBindHouse" class="ghost" style="display:none">同大屋</button>
     <button id="btnBindCancel" class="ghost">取消</button>
     <button id="btnBindOk" class="primary">就这里</button>
@@ -74,8 +74,9 @@
   <div id="batchbar" class="batchbar">
     <button id="bAll" class="ball">全选</button>
     <span id="bCnt" class="bcnt">已选 0 户</span>
-    <button id="bVil">改村</button>
-    <button id="bHouse">改大屋</button>
+    <button id="bBox" class="ball">合并表箱</button>
+    <button id="bHere">定我这</button>
+    <button id="bVil">改台区</button>
     <button id="bJob">+待办</button>
     <button id="bUnloc">清定位</button>
     <button id="bDel" class="bdel">删除</button>

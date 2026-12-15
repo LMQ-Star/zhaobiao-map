@@ -70,6 +70,7 @@ button.wide{width:100%}
 .badge.near{background:#dcfce7;color:#15803d;font-weight:600}
 .badge.pv{background:#fef9c3;color:#854d0e}
 .badge.dev{background:#f3e8ff;color:#7e22ce}
+.badge.ev{background:#cffafe;color:#0e7490}
 .badge.hot{background:#fee2e2;color:#b91c1c;font-weight:600}
 .logbox{margin-top:6px;border:1px solid var(--line);border-radius:9px;padding:6px 8px;background:#fafbfc}
 .logrow{display:flex;align-items:center;gap:6px;padding:5px 0;border-bottom:1px solid #f1f3f5;font-size:12.5px;flex-wrap:wrap}
@@ -101,7 +102,7 @@ button.wide{width:100%}
 .jcard-acts .jb-done{background:#f0fdf4;border-color:#bbf7d0;color:#15803d}
 .jcard-acts .jb-call{background:#ecfdf5;border-color:#a7f3d0;color:#047857}
 
-.crosshair{position:fixed;left:50%;top:46%;transform:translate(-50%,-50%);z-index:900;pointer-events:none;display:none;width:66px;height:66px}
+.crosshair{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:900;pointer-events:none;display:none;width:66px;height:66px}
 .crosshair.on{display:block}
 .crosshair:before,.crosshair:after{content:"";position:absolute;background:rgba(220,38,38,.85)}
 .crosshair:before{left:50%;top:0;width:2px;height:100%;margin-left:-1px}
@@ -129,9 +130,9 @@ button.wide{width:100%}
 .count{color:var(--tx2);font-size:12px}
 .vsel-btn{margin-left:auto;height:28px;padding:0 9px;font-size:12px;border-radius:8px;background:#f3f4f6;border:1px solid var(--line);color:#374151;font-weight:600}
 .vsel-btn.on{background:#111827;border-color:#111827;color:#fff}
-.vsel{width:auto;max-width:128px;height:28px;padding:0 6px;font-size:12px;border-radius:8px;background:#f3f4f6;border:1px solid var(--line);color:#374151}
+.vsel{width:auto;max-width:146px;height:28px;padding:0 6px;font-size:12px;border-radius:8px;background:#f3f4f6;border:1px solid var(--line);color:#374151}
 .tab-jobs .vsel,.tab-jobs .vsel-btn{display:none}
-.batchbar{position:fixed;left:8px;right:8px;bottom:calc(var(--tab-h) + 8px);z-index:955;display:none;gap:5px;align-items:center;
+.batchbar{position:fixed;left:8px;right:8px;bottom:calc(var(--tab-h) + 8px);z-index:955;display:none;gap:4px;align-items:center;flex-wrap:wrap;
   background:#fff;border:1px solid var(--line);border-radius:13px;padding:7px 8px;box-shadow:0 6px 22px rgba(0,0,0,.18)}
 .batchbar.on{display:flex}
 .batchbar button{height:32px;padding:0 8px;font-size:12px;border-radius:8px;font-weight:600}
@@ -143,6 +144,12 @@ button.wide{width:100%}
 .list{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:6px 10px 14px}
 .row{display:flex;flex-direction:column;gap:6px;padding:10px 11px;margin-bottom:7px;background:#fff;border:1px solid #eef0f2;border-radius:12px}
 .row.sel{background:#eef4ff;border-color:#bfdbfe}
+.gbox{background:#fff;border:1px solid #c7d2fe;border-radius:12px;margin-bottom:8px;overflow:hidden}
+.gbox-head{display:flex;align-items:center;gap:8px;padding:10px 11px;background:#eef2ff;cursor:pointer}
+.gbox-head .gt{font-weight:700;font-size:14.5px;color:#1e1b4b;flex:1;min-width:0}
+.gbox-head .gt small{font-weight:500;font-size:12px;color:#4f46e5;margin-left:4px}
+.gbox-acts{display:flex;gap:5px;flex-wrap:wrap;padding:6px 10px;background:#fff;border-top:1px solid #e0e7ff}
+.gbox-body{padding:6px 8px 2px;background:#f8fafc;border-top:1px solid #e0e7ff}
 .row-top{display:flex;align-items:flex-start;gap:8px;cursor:pointer}
 .row-top:active{opacity:.7}
 .row .nm{font-weight:600;font-size:15px}
@@ -255,7 +262,7 @@ textarea{min-height:120px;resize:vertical;font-family:ui-monospace,Menlo,monospa
   <header class="top" id="topBar">
     <div class="searchrow">
       <div class="qwrap">
-        <input id="q" type="search" placeholder="搜户名 / 编号 / 电话 / 大屋" autocomplete="off" spellcheck="false">
+        <input id="q" type="search" placeholder="搜户名 / 表号后几位 / 电话 / 台区" autocomplete="off" spellcheck="false">
         <button id="btnClear" aria-label="清空搜索">✕</button>
       </div>
       <button id="btnAdd" class="topbtn users-only">＋新建</button>
@@ -284,7 +291,7 @@ textarea{min-height:120px;resize:vertical;font-family:ui-monospace,Menlo,monospa
 
   <div id="bindbar" class="bindbar">
     <div class="bindtxt" id="bindtxt"></div>
-    <button id="btnUseMe" class="ghost" style="display:none">用位置</button>
+    <button id="btnUseMe" class="ghost">◎回我这</button>
     <button id="btnBindHouse" class="ghost" style="display:none">同大屋</button>
     <button id="btnBindCancel" class="ghost">取消</button>
     <button id="btnBindOk" class="primary">就这里</button>
@@ -298,8 +305,9 @@ textarea{min-height:120px;resize:vertical;font-family:ui-monospace,Menlo,monospa
   <div id="batchbar" class="batchbar">
     <button id="bAll" class="ball">全选</button>
     <span id="bCnt" class="bcnt">已选 0 户</span>
-    <button id="bVil">改村</button>
-    <button id="bHouse">改大屋</button>
+    <button id="bBox" class="ball">合并表箱</button>
+    <button id="bHere">定我这</button>
+    <button id="bVil">改台区</button>
     <button id="bJob">+待办</button>
     <button id="bUnloc">清定位</button>
     <button id="bDel" class="bdel">删除</button>
@@ -843,7 +851,7 @@ textarea{min-height:120px;resize:vertical;font-family:ui-monospace,Menlo,monospa
   const open = id => $(id).classList.add('on'), close = id => $(id).classList.remove('on');
   const val = id => ($(id) ? $(id).value.trim() : '');
 
-  const S = { cs: [], tile: 'tdt', tileSet: false, sel: null, q: '', me: null, bind: null, key: null, salt: null, filter: 'all', village: '', hidePins: false, autoNext: true, locked: true, setupMode: false, popId: null, tab: 'map', batch: false, picked: new Set(), demoMode: false };
+  const S = { cs: [], tile: 'tdt', tileSet: false, sel: null, q: '', me: null, bind: null, key: null, salt: null, filter: 'all', village: '', hidePins: false, autoNext: true, locked: true, setupMode: false, popId: null, tab: 'map', batch: false, picked: new Set(), openBoxes: new Set(), demoMode: false };
   let idMap = new Map(), houses = [], doneCnt = 0, demoCnt = 0, jobCnt = 0, M = null, DB = null, watchId = null, realSnap = null;
   let fbTimer = 0, pTimer = 0, fails = 0, lockUntil = 0, editId = null, editDraft = null, logId = null, logFinishMode = false, jobEditId = null, parsed = null, parsedAll = null, xlsxBuf = null, kmlPts = null, kmlRes = null, undoSnap = null, phUrls = [], tileUrls = [];
   const DEF_TDT = '68dcb13a157b4056724672180b8b21ea';
@@ -901,14 +909,14 @@ textarea{min-height:120px;resize:vertical;font-family:ui-monospace,Menlo,monospa
   /* 数据统一存 GCJ-02（兼容旧存档与高德路线导航），天地图底图是 CGCS2000/WGS-84，显示与拾取自动互转消除 500m 偏移 */
   const gcj2disp = (lat, lng) => { const w = C.gcj2wgs(lat, lng); return [lng2x(w[1]), lat2y(w[0])]; };
   const norm = c => ({
-    id: c.id || uid(), o: c.o || '', c: c.c || '', n: c.n || '', u: c.u || '', p: c.p || '', h: c.h || '', a: c.a || '', nt: c.nt || '', v: c.v || '',
+    id: c.id || uid(), o: c.o || '', c: c.c || '', n: c.n || '', u: c.u || '', p: c.p || '', h: c.h || '', box: c.box || '', a: c.a || '', nt: c.nt || '', v: c.v || '',
     d: c.d ? 1 : 0, td: c.td ? 1 : 0, tdm: c.tdm || '', tdt: c.tdt || '', photos: c.photos || 0,
     log: Array.isArray(c.log) ? c.log : [],
     lat: (typeof c.lat === 'number' && isFinite(c.lat)) ? c.lat : null,
     lng: (typeof c.lng === 'number' && isFinite(c.lng)) ? c.lng : null
   });
   const byId = id => idMap.get(id) || null;
-  const cleanCs = () => S.cs.map(({ id, o, c, n, u, p, h, a, nt, v, d, td, tdm, tdt, photos, log, lat, lng }) => ({ id, o: o || '', c, n, u, p, h, a, nt, v: v || '', d, td: td || 0, tdm: tdm || '', tdt: tdt || '', photos: photos || 0, log: log || [], lat, lng }));
+  const cleanCs = () => S.cs.map(({ id, o, c, n, u, p, h, box, a, nt, v, d, td, tdm, tdt, photos, log, lat, lng }) => ({ id, o: o || '', c, n, u, p, h, box: box || '', a, nt, v: v || '', d, td: td || 0, tdm: tdm || '', tdt: tdt || '', photos: photos || 0, log: log || [], lat, lng }));
   function villageOf(c) {
     if (c.v) return c.v;
     const m = (c.a || '').match(/([\u4e00-\u9fa5]{1,5}(?:村|社区|居委会))/);
@@ -919,7 +927,8 @@ textarea{min-height:120px;resize:vertical;font-family:ui-monospace,Menlo,monospa
   function kindOf(c) {
     const t = (c.n || '') + ' ' + (c.nt || '') + ' ' + (c.a || '');
     return {
-      dev: /(变压器|公变|专变|拉线|电杆|台区|变$)/.test(c.n || ''),
+      dev: /(变压器|公变|专变|拉线|电杆|台区|变$|动力|铁塔|移动|联通|电信)/.test(c.n || ''),
+      ev: /充电桩/.test(t),
       pv: /光伏/.test(t),
       warn: /(狗|犬|梯|危险|独居|高血压|注意|小心|防|恶)/.test(t)
     };
@@ -935,7 +944,7 @@ textarea{min-height:120px;resize:vertical;font-family:ui-monospace,Menlo,monospa
       c._v = villageOf(c);
       c._rep = (c.log || []).length;
       vMap.set(c._v, (vMap.get(c._v) || 0) + 1);
-      c._s = (c.n + c.c + c.u + c.p + c.h + c.a + c.nt + c._v + (c.o || '') + (c.log || []).map(x => x.m).join('')).toLowerCase().replace(/\s/g, '');
+      c._s = (c.n + c.c + c.u + c.p + c.h + (c.box || '') + c.a + c.nt + c._v + (c.o || '') + (c.log || []).map(x => x.m).join('')).toLowerCase().replace(/\s/g, '');
       if (c.lat != null && c.lng != null) {
         [c._mx, c._my] = gcj2disp(c.lat, c.lng); doneCnt++;
         if (c.h) { let a = g.get(c.h); if (!a) g.set(c.h, a = []); a.push(c); }
@@ -950,7 +959,7 @@ textarea{min-height:120px;resize:vertical;font-family:ui-monospace,Menlo,monospa
     if (sv) {
       const vs = [...vMap.entries()].sort((a, b) => b[1] - a[1]);
       if (S.village && !vMap.has(S.village)) S.village = '';
-      sv.innerHTML = '<option value="">全部台区/村(' + S.cs.length + ')</option>' +
+      sv.innerHTML = '<option value="">全部台区(' + S.cs.length + ')</option>' +
         vs.map(([k, n]) => '<option value="' + esc(k) + '"' + (S.village === k ? ' selected' : '') + '>' + esc(k) + '(' + n + ')</option>').join('');
     }
     const vb = $('vbar');
@@ -1375,7 +1384,7 @@ textarea{min-height:120px;resize:vertical;font-family:ui-monospace,Menlo,monospa
       } else if (drag) {
         const dx = p.x - drag.lx, dy = p.y - drag.ly, now = performance.now(), dt = Math.max(8, now - drag.t);
         if (Math.hypot(p.x - drag.sx, p.y - drag.sy) > 6) { drag.moved = true; clearLP(); }
-        if (drag.moved) { const ws = wsFn(); cx -= dx / ws; cy -= dy / ws; drag.vx = dx / dt; drag.vy = dy / dt; drag.t = now; sched(); }
+        if (drag.moved) { const ws = wsFn(); cx -= dx / ws; cy -= dy / ws; drag.vx = dx / dt; drag.vy = dy / dt; drag.t = now; if (S.bind) { S.bind.moved = true; S.bind.from = null; } sched(); }
         drag.lx = p.x; drag.ly = p.y;
       }
     });
@@ -1403,7 +1412,7 @@ textarea{min-height:120px;resize:vertical;font-family:ui-monospace,Menlo,monospa
 
     M = {
       resize, draw: sched, setView, flyTo, fitBounds, zoomBy: dz => zoomAt(W / 2, H / 2, z + dz),
-      getZoom: () => z, getCenter: () => toLL(W / 2, H / 2), getCross: () => toLL(W / 2, H * 0.46),
+      getZoom: () => z, getCenter: () => toLL(W / 2, H / 2), getCross: () => toLL(W / 2, H / 2),
       getViewBounds: () => ({ a: toLL(0, 64), b: toLL(W, Math.max(200, H - 56)) }),
       toScrLL: (lat, lng) => { const [mx, my] = gcj2disp(lat, lng); return toScr(mx, my); },
       setSources: srcs => { sources = srcs; tileCache.forEach(t => t.img.remove()); tileCache.clear(); tileUrls.forEach(u => URL.revokeObjectURL(u)); tileUrls = []; draw(); }
@@ -1481,15 +1490,37 @@ textarea{min-height:120px;resize:vertical;font-family:ui-monospace,Menlo,monospa
       return;
     }
     let html = demoCnt ? '<div class="demobar"><span>这是<b>示例数据</b>（衡南县硫市镇，人名虚构、位置示意）</span><button id="demoClear">一键清掉</button></div>' : '';
-    for (let i = 0, cap = Math.min(arr.length, LIST_CAP); i < cap; i++) {
-      const c = arr[i], k = c._k || {}, near = S.me && isFinite(c._d) && c._d <= 50;
+    const renderUserRow = c => {
+      const k = c._k || {}, near = S.me && isFinite(c._d) && c._d <= 50;
       const d = (S.me && isFinite(c._d)) ? C.fmtDist(c._d) : '';
       const tags = (c.td ? ' <span class="badge job">待办</span>' : '') +
         (c._rep >= 3 ? ' <span class="badge hot">重点·修' + c._rep + '次</span>' : (c._rep === 2 ? ' <span class="badge job">修2次</span>' : '')) +
         (near ? ' <span class="badge near">就在身边</span>' : '') +
-        (k.pv ? ' <span class="badge pv">光伏</span>' : '') + (k.dev ? ' <span class="badge dev">设备</span>' : '') +
+        (k.pv ? ' <span class="badge pv">光伏</span>' : '') + (k.ev ? ' <span class="badge ev">充电桩</span>' : '') + (k.dev ? ' <span class="badge dev">设备</span>' : '') +
         (c.d ? ' <span class="badge">示例</span>' : '');
-      if (S.tab === 'jobs') {
+      const tel = telOf(c), rep = (c.log || []).length, pk = S.batch && S.picked.has(c.id);
+      return '<div class="row' + (S.sel === c.id || pk ? ' sel' : '') + '" data-id="' + c.id + '">' +
+        '<div class="row-top" ' + (S.batch ? 'data-pick="' + c.id + '"' : 'data-info="' + c.id + '"') + '>' +
+        (S.batch ? '<span class="bchk' + (pk ? ' on' : '') + '">' + (pk ? '✓' : '') + '</span>' : '') +
+        '<div style="min-width:0;flex:1"><div class="nm">' +
+        esc(c.n || '(未命名 · 点此改名)') + tags + '</div><div class="sub">' + esc([c.v, c.h, c.a].filter(Boolean).join(' · ') || '未填地址') +
+        '</div>' + ((c.c || c.u) ? '<div class="sub">' + esc([c.c && ('表号 ' + c.c), c.u && ('户号 ' + c.u)].filter(Boolean).join(' · ')) + '</div>' : '') + '</div>' + (d ? '<div class="dist">' + d + '</div>' : '') + '</div>' +
+        (S.batch ? '' : '<div class="row-acts">' +
+        (c.lat != null ? '<button class="rbtn nav" data-go="' + c.id + '">🧭 导航</button><button class="rbtn" data-jump="' + c.id + '">🗺️ 地图</button>' : '<button class="rbtn todo" data-bind="' + c.id + '">📍 选位置</button>') +
+        '<button class="rbtn call' + (tel ? '' : ' empty') + '" data-call="' + c.id + '">' + (tel ? '📞 电话' : '📞 填电话') + '</button>' +
+        '<button class="rbtn job' + (c.td ? ' on' : '') + '" data-job="' + c.id + '">' + (c.td ? '待办中' : '+待办') + '</button>' +
+        '<button class="rbtn" data-log="' + c.id + '">🛠️ 维修账' + (rep ? '(' + rep + ')' : '') + '</button>' +
+        '</div>') + '</div>';
+    };
+    if (S.tab === 'jobs') {
+      for (let i = 0, cap = Math.min(arr.length, LIST_CAP); i < cap; i++) {
+        const c = arr[i], k = c._k || {}, near = S.me && isFinite(c._d) && c._d <= 50;
+        const d = (S.me && isFinite(c._d)) ? C.fmtDist(c._d) : '';
+        const tags = (c.td ? ' <span class="badge job">待办</span>' : '') +
+          (c._rep >= 3 ? ' <span class="badge hot">重点·修' + c._rep + '次</span>' : (c._rep === 2 ? ' <span class="badge job">修2次</span>' : '')) +
+          (near ? ' <span class="badge near">就在身边</span>' : '') +
+          (k.pv ? ' <span class="badge pv">光伏</span>' : '') + (k.ev ? ' <span class="badge ev">充电桩</span>' : '') + (k.dev ? ' <span class="badge dev">设备</span>' : '') +
+          (c.d ? ' <span class="badge">示例</span>' : '');
         const tel = telOf(c), rep = (c.log || []).length;
         html += '<div class="jcard" data-id="' + c.id + '"><div class="jcard-top"><div style="min-width:0;flex:1" data-jump="' + c.id + '"><div class="nm">' +
           esc(c.n || '(未命名)') + tags + '</div><div class="sub">' + esc([c.h, c.a].filter(Boolean).join(' · ') || '未填地址') +
@@ -1502,21 +1533,32 @@ textarea{min-height:120px;resize:vertical;font-family:ui-monospace,Menlo,monospa
           '<button data-log="' + c.id + '">🛠️ 维修账' + (rep ? '(' + rep + ')' : '') + '</button>' +
           '<button data-info="' + c.id + '">👤 资料</button>' +
           '<button class="jb-done" data-done="' + c.id + '">✓ 修完结单</button></div></div>';
-      } else {
-        const tel = telOf(c), rep = (c.log || []).length, pk = S.batch && S.picked.has(c.id);
-        html += '<div class="row' + (S.sel === c.id || pk ? ' sel' : '') + '" data-id="' + c.id + '">' +
-          '<div class="row-top" ' + (S.batch ? 'data-pick="' + c.id + '"' : 'data-info="' + c.id + '"') + '>' +
-          (S.batch ? '<span class="bchk' + (pk ? ' on' : '') + '">' + (pk ? '✓' : '') + '</span>' : '') +
-          '<div style="min-width:0;flex:1"><div class="nm">' +
-          esc(c.n || '(未命名 · 点此改名)') + tags + '</div><div class="sub">' + esc([c.v, c.h, c.a].filter(Boolean).join(' · ') || '未填地址') +
-          '</div>' + ((c.c || c.u) ? '<div class="sub">' + esc([c.c && ('表号 ' + c.c), c.u && ('户号 ' + c.u)].filter(Boolean).join(' · ')) + '</div>' : '') + '</div>' + (d ? '<div class="dist">' + d + '</div>' : '') + '</div>' +
-          (S.batch ? '' : '<div class="row-acts">' +
-          (c.lat != null ? '<button class="rbtn nav" data-go="' + c.id + '">🧭 导航</button><button class="rbtn" data-jump="' + c.id + '">🗺️ 地图</button>' : '<button class="rbtn todo" data-bind="' + c.id + '">📍 选位置</button>') +
-          '<button class="rbtn call' + (tel ? '' : ' empty') + '" data-call="' + c.id + '">' + (tel ? '📞 电话' : '📞 填电话') + '</button>' +
-          '<button class="rbtn job' + (c.td ? ' on' : '') + '" data-job="' + c.id + '">' + (c.td ? '待办中' : '+待办') + '</button>' +
-          '<button class="rbtn" data-log="' + c.id + '">🛠️ 维修账' + (rep ? '(' + rep + ')' : '') + '</button>' +
-          '</div>') + '</div>';
       }
+    } else if (!S.q && !S.batch) {
+      // 用户主动合并的表箱文件夹（c.box）：默认折叠成文件夹卡片，点开才展开
+      const boxMap = new Map();
+      for (const c of arr) if (c.box) { let a = boxMap.get(c.box); if (!a) boxMap.set(c.box, a = []); a.push(c); }
+      const shownBox = new Set(); let shown = 0;
+      for (let i = 0; i < arr.length && shown < LIST_CAP; i++) {
+        const c = arr[i], grp = c.box ? boxMap.get(c.box) : null;
+        if (grp && grp.length >= 1) {
+          if (shownBox.has(c.box)) continue;
+          shownBox.add(c.box); shown++;
+          const isOpen = S.openBoxes.has(c.box), firstLoc = grp.find(x => x.lat != null), phCnt = grp.reduce((s, x) => Math.max(s, x.photos || 0), 0);
+          const preview = grp.slice(0, 4).map(x => x.n || '未命名').join('、') + (grp.length > 4 ? ' 等' : '');
+          html += '<div class="gbox"><div class="gbox-head" data-gbox="' + esc(c.box) + '"><span>📁</span><div class="gt">' + esc(c.box) +
+            '<small>' + grp.length + ' 户' + (firstLoc ? ' · 已定位' : ' · 待定位') + (phCnt ? ' · 📷' : '') + '</small>' +
+            '<div style="font-size:11.5px;font-weight:400;color:#6b7280;margin-top:2px">' + esc(preview) + '</div></div><span>' + (isOpen ? '▴ 收起' : '▾ 展开') + '</span></div>' +
+            '<div class="gbox-acts">' +
+            (firstLoc ? '<button class="rbtn nav" data-go="' + firstLoc.id + '">🧭 导航到此箱</button><button class="rbtn" data-jump="' + firstLoc.id + '">🗺️ 看地图</button>' : '') +
+            '<button class="rbtn todo" data-gloc="' + esc(c.box) + '">📍 整箱定位</button>' +
+            '<button class="rbtn" data-gcam="' + esc(c.box) + '">📷 拍整箱照</button>' +
+            '<button class="rbtn" data-gunbox="' + esc(c.box) + '">解散</button></div>' +
+            (isOpen ? '<div class="gbox-body">' + grp.map(renderUserRow).join('') + '</div>' : '') + '</div>';
+        } else { html += renderUserRow(c); shown++; }
+      }
+    } else {
+      for (let i = 0, cap = Math.min(arr.length, LIST_CAP); i < cap; i++) html += renderUserRow(arr[i]);
     }
     if (arr.length > LIST_CAP) html += '<div class="empty" style="padding:14px">还有 ' + (arr.length - LIST_CAP) + ' 户没显示。<br>用上面的搜索框缩小范围。</div>';
     $('list').innerHTML = html;
@@ -1538,19 +1580,44 @@ textarea{min-height:120px;resize:vertical;font-family:ui-monospace,Menlo,monospa
   /* ================= 绑定位置 & GPS ================= */
   function bindFor(id, latlng) {
     const c = byId(id); if (!c) return;
-    closePop(); switchTab('map'); S.sel = id; S.bind = { id, from: latlng || null };
+    closePop(); switchTab('map'); S.sel = id; S.bind = { id, from: latlng || null, moved: false };
     if (latlng) M.setView(latlng.lat, latlng.lng, Math.max(M.getZoom(), 18));
     else if (c.lat != null) M.setView(c.lat, c.lng, Math.max(M.getZoom(), 18));
-    $('bindtxt').innerHTML = '给 <b>' + esc(c.n || '这一户') + '</b> 定位置<br><em>' + (latlng ? '已按你长按的地方标记' : '把地图挪一挪，让十字对准他家电表/门口') + '</em>';
-    $('btnUseMe').style.display = S.me ? 'block' : 'none';
+    else if (S.me) M.setView(S.me.lat, S.me.lng, Math.max(M.getZoom(), 18));
+    $('bindtxt').innerHTML = '给 <b>' + esc(c.n || '这一户') + '</b> 定位置<br><em>' + (latlng ? '已按你长按的地方标记' : (c.lat == null && S.me ? '已自动对准你当前位置，微调后点「就这里」' : '把地图挪一挪，让十字对准他家电表/门口')) + '</em>';
+    $('btnUseMe').style.display = 'block';
     const peers = c.h ? S.cs.filter(x => x.h === c.h && x.lat == null && x.id !== c.id) : [];
     const bh = $('btnBindHouse');
     if (bh) { bh.style.display = peers.length ? 'block' : 'none'; bh.textContent = '同大屋(' + (peers.length + 1) + '户)'; }
     $('crosshair').classList.add('on'); $('bindbar').classList.add('on');
-    if ($('zoomctl')) $('zoomctl').style.display = 'none';
+    // 选位置微调时保留 +/- 放大缩小按钮，方便看清屋顶电表箱
+    if ($('btnLayer')) $('btnLayer').style.display = $('btnEye').style.display = $('btnLoc').style.display = 'none';
+    if ($('zoomctl')) $('zoomctl').style.bottom = 'calc(var(--tab-h) + 92px)';
     renderList(); M.draw();
+    // 未定位户点「选位置」时，自动获取一次当前高精度 GPS 并把红十字对准你所站位置，再由你手动微调
+    if (!latlng && c.lat == null && navigator.geolocation) {
+      if (!S.me) toast('正在自动定位到你当前位置…', 1800);
+      navigator.geolocation.getCurrentPosition(pos => {
+        const g = C.wgs2gcj(pos.coords.latitude, pos.coords.longitude);
+        S.me = { lat: g[0], lng: g[1], acc: pos.coords.accuracy };
+        updateDistances();
+        if (S.bind && S.bind.id === id) {
+          $('btnUseMe').style.display = 'block';
+          if (!S.bind.moved) {
+            M.setView(S.me.lat, S.me.lng, Math.max(M.getZoom(), 18));
+            $('bindtxt').innerHTML = '给 <b>' + esc(c.n || '这一户') + '</b> 定位置<br><em>已自动对准你当前位置（约 ' + Math.round(S.me.acc || 10) + ' 米），可微调后点「就这里」</em>';
+          }
+        }
+      }, () => {}, { enableHighAccuracy: true, timeout: 10000, maximumAge: 5000 });
+    }
   }
-  const closeBind = () => { S.bind = null; $('crosshair') && $('crosshair').classList.remove('on'); $('bindbar') && $('bindbar').classList.remove('on'); if ($('zoomctl')) $('zoomctl').style.display = 'flex'; };
+  const closeBind = () => {
+    S.bind = null;
+    $('crosshair') && $('crosshair').classList.remove('on');
+    $('bindbar') && $('bindbar').classList.remove('on');
+    if ($('btnLayer')) $('btnLayer').style.display = $('btnEye').style.display = $('btnLoc').style.display = '';
+    if ($('zoomctl')) $('zoomctl').style.bottom = '';
+  };
   async function fillAddrByLL(c, inpEl) {
     if (!c || c.lat == null || c.a) return;
     try {
@@ -1579,7 +1646,11 @@ textarea{min-height:120px;resize:vertical;font-family:ui-monospace,Menlo,monospa
     c.lat = +p.lat.toFixed(6); c.lng = +p.lng.toFixed(6);
     if (!c.a) fillAddrByLL(c, null);
     let extra = 0;
-    if (withHouse && c.h) {
+    if (S.bind.boxName) {
+      const members = S.cs.filter(x => x.box === S.bind.boxName);
+      members.forEach(x => { x.lat = c.lat; x.lng = c.lng; if (!x.a) fillAddrByLL(x, null); });
+      extra = Math.max(0, members.length - 1);
+    } else if (withHouse && c.h) {
       const peers = S.cs.filter(x => x.h === c.h && x.lat == null && x.id !== c.id);
       peers.forEach((x, i) => {
         const ang = (2 * PI * i) / peers.length, rad = 0.00003;
@@ -1659,18 +1730,34 @@ textarea{min-height:120px;resize:vertical;font-family:ui-monospace,Menlo,monospa
     img.onerror = () => { URL.revokeObjectURL(url); rej(new Error('图片读不了')); }; img.src = url;
   });
   async function onPicked(file) {
-    const id = $('camPick').dataset.for, logKey = $('camPick').dataset.log || '';
-    if (!id || !file) return;
+    const id = $('camPick').dataset.for, logKey = $('camPick').dataset.log || '', boxName = $('camPick').dataset.box || '';
+    if ((!id && !boxName) || !file) return;
     try {
       toast('正在处理照片…');
-      const c = byId(id);
+      const c = id ? byId(id) : null;
       let wm = null;
-      if (USE_WM && c) {
+      if (USE_WM) {
         const d = new Date(), p = n => ('0' + n).slice(-2);
         const ts = d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()) + ' ' + p(d.getHours()) + ':' + p(d.getMinutes());
-        wm = [(c.n || '未命名') + (c.c ? ' · ' + c.c : ''), ts + (c.lat != null ? (' · ' + c.lat.toFixed(5) + ',' + c.lng.toFixed(5)) : '')];
+        if (boxName) wm = ['📁 ' + boxName + '（集中表箱）', ts];
+        else if (c) wm = [(c.n || '未命名') + (c.c ? ' · ' + c.c : ''), ts + (c.lat != null ? (' · ' + c.lat.toFixed(5) + ',' + c.lng.toFixed(5)) : '')];
       }
       const buf = await (await compress(file, wm)).arrayBuffer();
+      if (boxName) {
+        const members = S.cs.filter(x => x.box === boxName);
+        for (const m of members) {
+          const list = await phLoad(m.id);
+          if (S.key) {
+            const iv = crypto.getRandomValues(new Uint8Array(12));
+            const ct = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, S.key, buf);
+            list.push({ iv: C.b64(iv), ct: C.b64(ct), t: Date.now() });
+          } else list.push({ raw: C.b64(buf), t: Date.now() });
+          await phPut(m.id, list);
+          m.photos = list.length;
+        }
+        persist(); renderList();
+        return toast('已拍好表箱照，并同步到「' + boxName + '」全部 ' + members.length + ' 户！', 3200);
+      }
       const storeKey = logKey || id;
       const list = await phLoad(storeKey);
       if (S.key) {
@@ -2407,6 +2494,34 @@ textarea{min-height:120px;resize:vertical;font-family:ui-monospace,Menlo,monospa
       if (jeBtn) { e.stopPropagation(); return openJobModal(jeBtn.getAttribute('data-jedit'), true); }
       const lgBtn = e.target.closest && e.target.closest('button[data-log]');
       if (lgBtn) { e.stopPropagation(); return openLog(lgBtn.getAttribute('data-log'), false); }
+      const gb = e.target.closest && e.target.closest('[data-gbox]');
+      if (gb) {
+        const bn = gb.getAttribute('data-gbox');
+        if (S.openBoxes.has(bn)) S.openBoxes.delete(bn); else S.openBoxes.add(bn);
+        return renderList();
+      }
+      const gl = e.target.closest && e.target.closest('button[data-gloc]');
+      if (gl) {
+        e.stopPropagation();
+        const bn = gl.getAttribute('data-gloc'), m0 = S.cs.find(x => x.box === bn);
+        if (m0) { bindFor(m0.id, null); if (S.bind) S.bind.boxName = bn; $('bindtxt').innerHTML = '给整箱 <b>' + esc(bn) + '</b> 定位置<br><em>已自动对准当前位置，微调后点「就这里」整箱一起落点</em>'; }
+        return;
+      }
+      const gu = e.target.closest && e.target.closest('button[data-gunbox]');
+      if (gu) {
+        e.stopPropagation();
+        const bn = gu.getAttribute('data-gunbox');
+        if (!confirm('解散文件夹「' + bn + '」？（只是取消折叠分组，里面的用户、坐标和照片全部保留）')) return;
+        for (const x of S.cs) if (x.box === bn) x.box = '';
+        S.openBoxes.delete(bn); rebuildIndex(); persist(); renderList();
+        return toast('已解散文件夹「' + bn + '」');
+      }
+      const gc = e.target.closest && e.target.closest('button[data-gcam]');
+      if (gc) {
+        e.stopPropagation();
+        $('camPick').value = ''; $('camPick').dataset.for = ''; $('camPick').dataset.log = ''; $('camPick').dataset.box = gc.getAttribute('data-gcam');
+        $('camPick').click(); return;
+      }
       const pkEl = e.target.closest && e.target.closest('[data-pick]');
       if (pkEl) {
         const pid = pkEl.getAttribute('data-pick');
@@ -2441,21 +2556,51 @@ textarea{min-height:120px;resize:vertical;font-family:ui-monospace,Menlo,monospa
       if (allSel) arr.forEach(c => S.picked.delete(c.id)); else arr.forEach(c => S.picked.add(c.id));
       syncBatchBar(); renderList();
     };
+    $('bBox').onclick = () => {
+      if (S.picked.size < 2) return toast('请至少勾选 2 户合并成表箱文件夹');
+      const bn = prompt('给这 ' + S.picked.size + ' 户的集中表箱 / 文件夹起个名字（如：大唐组3号表箱）：', '');
+      if (!bn || !bn.trim()) return;
+      const name = bn.trim();
+      const members = S.cs.filter(c => S.picked.has(c.id));
+      for (const c of members) c.box = name;
+      S.openBoxes.delete(name);
+      rebuildIndex(); persist(); setBatch(false); M.draw();
+      if (confirm('已合并成文件夹「' + name + '」（' + members.length + ' 户，默认折叠，点开即可展开）。\n现在立刻去地图给整箱定 1 个统一位置吗？')) {
+        bindFor(members[0].id, null);
+        if (S.bind) S.bind.boxName = name;
+        $('bindtxt').innerHTML = '给整箱 <b>' + esc(name) + '</b> 定位置<br><em>已自动对准当前位置，微调后点「就这里」整箱一起落点</em>';
+      } else toast('已合并成「' + name + '」，可点卡片「整箱定位 / 拍整箱照」', 3200);
+    };
+    $('bHere').onclick = () => {
+      if (!S.picked.size) return toast('请先勾选同一表箱/同一栋楼的用户');
+      const applyHere = pos => {
+        const list = S.cs.filter(c => S.picked.has(c.id));
+        if (!confirm('把已选的 ' + list.length + ' 户（同一表箱/屋场）一次性全部定位到你当前所在位置？')) return;
+        list.forEach((c, i) => {
+          const ang = list.length > 1 ? (2 * PI * i) / list.length : 0, rad = list.length > 1 ? 0.00002 : 0;
+          c.lat = +(pos.lat + Math.sin(ang) * rad).toFixed(6);
+          c.lng = +(pos.lng + Math.cos(ang) * rad).toFixed(6);
+        });
+        rebuildIndex(); persist(); setBatch(false); switchTab('map');
+        M.setView(pos.lat, pos.lng, Math.max(M.getZoom(), 18)); M.draw();
+        toast('已将 ' + list.length + ' 户全部定位到当前表箱位置！', 3200);
+      };
+      if (S.me) return applyHere(S.me);
+      if (!navigator.geolocation) return toast('当前设备不支持定位');
+      toast('正在获取你当前位置…', 2000);
+      navigator.geolocation.getCurrentPosition(p => {
+        const g = C.wgs2gcj(p.coords.latitude, p.coords.longitude);
+        S.me = { lat: g[0], lng: g[1], acc: p.coords.accuracy };
+        applyHere(S.me);
+      }, () => toast('定位失败，请到空旷处再试', 2600), { enableHighAccuracy: true, timeout: 10000 });
+    };
     $('bVil').onclick = () => {
       if (!S.picked.size) return toast('请先勾选用户');
-      const v = prompt('把已选 ' + S.picked.size + ' 户统一归到哪个村 / 文件夹？（留空则清空手动分组）', '');
+      const v = prompt('把已选 ' + S.picked.size + ' 户统一归到哪个台区 / 村？（留空则清空手动分组）', '');
       if (v === null) return;
       for (const c of S.cs) if (S.picked.has(c.id)) c.v = v.trim();
       rebuildIndex(); persist(); setBatch(false); M.draw();
-      toast('已修改 ' + (v.trim() ? '所属村为「' + v.trim() + '」' : '清空手动分组'));
-    };
-    $('bHouse').onclick = () => {
-      if (!S.picked.size) return toast('请先勾选用户');
-      const h = prompt('把已选 ' + S.picked.size + ' 户的大屋 / 院子统一改为：', '');
-      if (h === null) return;
-      for (const c of S.cs) if (S.picked.has(c.id)) c.h = h.trim();
-      rebuildIndex(); persist(); setBatch(false); M.draw();
-      toast('已批量修改大屋');
+      toast('已修改 ' + (v.trim() ? '台区/村为「' + v.trim() + '」' : '清空手动分组'));
     };
     $('bJob').onclick = () => {
       if (!S.picked.size) return toast('请先勾选用户');
@@ -2541,11 +2686,22 @@ textarea{min-height:120px;resize:vertical;font-family:ui-monospace,Menlo,monospa
     };
     $('selVillage').onchange = () => { S.village = $('selVillage').value; rebuildIndex(); renderList(); M && M.draw(); };
     $('btnUseMe').onclick = () => {
-      if (!S.me || !S.bind) return;
-      S.bind.from = { lat: S.me.lat, lng: S.me.lng }; M.setView(S.me.lat, S.me.lng, Math.max(M.getZoom(), 18));
-      const c = byId(S.bind.id);
-      $('bindtxt').innerHTML = '给 <b>' + esc(c ? (c.n || '这一户') : '这一户') + '</b> 定位置<br><em>就用你现在站的地方（约 ' + Math.round(S.me.acc || 10) + ' 米误差）</em>';
-      toast('已取当前位置，确认没问题就点「就这里」');
+      if (!S.bind) return;
+      const moveHere = () => {
+        S.bind.from = null; S.bind.moved = false;
+        M.setView(S.me.lat, S.me.lng, Math.max(M.getZoom(), 18));
+        const c = byId(S.bind.id);
+        $('bindtxt').innerHTML = '给 <b>' + esc(c ? (c.n || '这一户') : '这一户') + '</b> 定位置<br><em>已回到你当前位置（约 ' + Math.round(S.me.acc || 10) + ' 米），可微调后点「就这里」</em>';
+        toast('已对准你当前位置，微调后点「就这里」');
+      };
+      if (S.me) return moveHere();
+      if (!navigator.geolocation) return toast('不支持定位');
+      toast('正在定位…', 1500);
+      navigator.geolocation.getCurrentPosition(p => {
+        const g = C.wgs2gcj(p.coords.latitude, p.coords.longitude);
+        S.me = { lat: g[0], lng: g[1], acc: p.coords.accuracy };
+        moveHere();
+      }, () => toast('没拿到定位信号，请直接拖动地图对准'), { enableHighAccuracy: true, timeout: 10000 });
     };
     $('dSave').onclick = () => saveDetail(false); $('dClose').onclick = () => { editDraft = null; revokePh(); close('mDetail'); };
     $('lSave').onclick = saveLogEntry; $('lClose').onclick = () => close('mLog');

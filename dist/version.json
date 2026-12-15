@@ -1,12 +1,16 @@
 {
-  "webVer": "4.0",
+  "webVer": "4.1",
   "apkCode": 7,
   "apkName": "1.5.3",
   "notes": [
-    "优化更新提醒弹窗：防止误触旁边空白关闭，必须点「立即更新 / 取消 / 此版不提醒」三个按钮之一才会关闭弹窗"
+    "选位置默认直接对准你当前所站的位置（自动取高精度GPS、红十字精准居正中），再手动微调即可，并保留＋/－缩放按钮和「◎回我这」随时一键归位",
+    "新增「📁 合并表箱」集中表箱文件夹功能：多选同一表箱的几户→点「合并表箱」起名，默认折叠成一张表箱卡片（显示成员预览，点开才展开）",
+    "整箱卡片支持一键「📍 整箱定位（定1个位同步全箱）」、「📷 拍整箱照（拍1张水印照同步全箱）」、「🧭 导航到此箱」与「解散」",
+    "多选新增「定我这」一键把勾选的几户全部定到当前位置",
+    "自动给充电桩/铁塔/移动基站/动力户打醒目标签，修复顶部台区下拉框文字截断"
   ],
-  "htmlUrl": "https://lmq-star.github.io/zhaobiao-map/dist/app.html,https://fastly.jsdelivr.net/gh/LMQ-Star/zhaobiao-map@v4.0/dist/app.html,https://raw.githubusercontent.com/LMQ-Star/zhaobiao-map/v4.0/dist/app.html",
-  "htmlSha256": "3cf03825e51bbc5e94f22b25adada6c574edc5ce002a399a0ea35ddf3f746335",
-  "apkUrl": "https://lmq-star.github.io/zhaobiao-map/dist/app.apk,https://fastly.jsdelivr.net/gh/LMQ-Star/zhaobiao-map@v4.0/dist/app.apk,https://raw.githubusercontent.com/LMQ-Star/zhaobiao-map/v4.0/dist/app.apk",
-  "apkSha256": "b5c492c8c564d29713458cc51471c9cfb3ff9c0a4da239f50476fa1f7787f0b7"
+  "htmlUrl": "https://lmq-star.github.io/zhaobiao-map/dist/app.html,https://fastly.jsdelivr.net/gh/LMQ-Star/zhaobiao-map@v4.1/dist/app.html,https://raw.githubusercontent.com/LMQ-Star/zhaobiao-map/v4.1/dist/app.html",
+  "htmlSha256": "a81e24f5332e5cc37037f77c15e64e86633954657097d2198bf072602cfc2318",
+  "apkUrl": "https://lmq-star.github.io/zhaobiao-map/dist/app.apk,https://fastly.jsdelivr.net/gh/LMQ-Star/zhaobiao-map@v4.1/dist/app.apk,https://raw.githubusercontent.com/LMQ-Star/zhaobiao-map/v4.1/dist/app.apk",
+  "apkSha256": "73f11ca8b8aaff8b346e1396f69424db88a928789a323db5106a3e9ad12f7066"
 }

@@ -116,7 +116,7 @@ def main():
     # 7. 自动生成热更新 / 整包更新清单 dist/version.json（指向版本 tag 避免 CDN 旧缓存，SHA-256 100% 匹配）
     sha = lambda p: hashlib.sha256(open(p, 'rb').read()).hexdigest()
     repo = 'LMQ-Star/zhaobiao-map'
-    web_ver = '4.0'
+    web_ver = '4.1'
     ref = 'v' + web_ver
     mirrors = lambda f: ','.join([
         f'https://lmq-star.github.io/zhaobiao-map/dist/{f}',
@@ -127,7 +127,7 @@ def main():
         'webVer': web_ver,
         'apkCode': 7,
         'apkName': '1.5.3',
-        'notes': ['优化更新提醒弹窗：防止误触旁边空白关闭，必须点「立即更新 / 取消 / 此版不提醒」三个按钮之一才会关闭弹窗'],
+        'notes': ['选位置默认直接对准你当前所站的位置（自动取高精度GPS、红十字精准居正中），再手动微调即可，并保留＋/－缩放按钮和「◎回我这」随时一键归位', '新增「📁 合并表箱」集中表箱文件夹功能：多选同一表箱的几户→点「合并表箱」起名，默认折叠成一张表箱卡片（显示成员预览，点开才展开）', '整箱卡片支持一键「📍 整箱定位（定1个位同步全箱）」、「📷 拍整箱照（拍1张水印照同步全箱）」、「🧭 导航到此箱」与「解散」', '多选新增「定我这」一键把勾选的几户全部定到当前位置', '自动给充电桩/铁塔/移动基站/动力户打醒目标签，修复顶部台区下拉框文字截断'],
         'htmlUrl': mirrors('app.html'),
         'htmlSha256': sha(os.path.join(DIST, 'app.html')),
         'apkUrl': mirrors('app.apk'),

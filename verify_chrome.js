@@ -232,6 +232,27 @@ async function connectCDP(port) {
     })()`);
     ok('支持多选/一键全选与批量改村', batchRes.barOn && batchRes.cntTxt.includes('12') && batchRes.hasVil, JSON.stringify(batchRes));
 
+    // 多选合并成表箱文件夹 → 默认折叠 → 点开才展开 → 解散还原
+    const boxRes = await cdp.ev(`(() => {
+      tabUsers.click();
+      btnBatch.click();
+      document.querySelectorAll('#list [data-pick]')[0].click();
+      document.querySelectorAll('#list [data-pick]')[1].click();
+      const _p = window.prompt, _c = window.confirm;
+      window.prompt = () => '3号集中表箱'; window.confirm = () => false;
+      bBox.click();
+      window.prompt = _p; window.confirm = _c;
+      const collapsed = !!document.querySelector('.gbox') && !document.querySelector('.gbox-body');
+      document.querySelector('[data-gbox]').click();
+      const expanded = !!document.querySelector('.gbox-body') && document.querySelectorAll('.gbox-body .row').length === 2;
+      window.confirm = () => true;
+      document.querySelector('[data-gunbox]').click();
+      window.confirm = _c;
+      const dissolved = !document.querySelector('.gbox');
+      return { collapsed, expanded, dissolved };
+    })()`);
+    ok('多选合并成表箱文件夹（默认折叠，点开才展开，可解散）', boxRes.collapsed && boxRes.expanded && boxRes.dissolved, JSON.stringify(boxRes));
+
     // 新建档案闭环：点新建→取消不留空户→新建填名后直接点「去地图选位置」标点，名字不丢失→删掉测试户
     const newFlow = await cdp.ev(`(() => {
       tabUsers.click();
