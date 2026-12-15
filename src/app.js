@@ -583,7 +583,7 @@
     $('listTitle').textContent = S.q ? '搜索结果' : (S.filter === 'job' ? '今日待办' : S.filter === 'todo' ? '待定位' : (S.filter === 'done' ? '已定位' : '我的用户'));
     $('listCount').textContent = S.q ? (arr.length + ' 户') : (S.filter === 'job' ? (jobCnt + ' 户待修') : (doneCnt + ' / ' + total + ' 户已定位' + (demoCnt ? '（含示例）' : '')));
     if (!arr.length) {
-      $('list').innerHTML = '<div class="empty">' + (S.q ? ('没找到「' + esc(S.q) + '」<br><button class="primary" id="emptyAdd" style="margin-top:10px">＋ 立即新建「' + esc(S.q) + '」档案</button>') : (S.filter === 'job' ? '今天还没有待办报修。<br>搜到用户后点「+待办」就能串成路线。' : (total ? '没有符合的用户。<br>换个关键字，或点上面的「全部」。' : '还没有数据。<br>点「＋新建」手工录入，或点「导入」批量导表。'))) + '</div>';
+      $('list').innerHTML = '<div class="empty">' + (S.q ? ('没找到「' + esc(S.q) + '」<br><button class="primary" id="emptyAdd" style="margin-top:10px">＋ 立即新建「' + esc(S.q) + '」档案</button>') : (S.filter === 'job' ? '今天还没有待办报修。<br>搜到用户后点「+待办」就能串成路线。' : (total ? '没有符合的用户。<br>换个关键字，或点上面的「全部」。' : '当前名单为空，已准备好正式使用！<div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:12px"><button class="primary" id="emptyKml">📥 从奥维导入(KML)</button><button id="emptyImp">📄 导入表格</button><button id="emptyNew">＋ 手工新建</button></div>'))) + '</div>';
       return;
     }
     let html = demoCnt ? '<div class="demobar"><span>这是<b>示例数据</b>（衡南县硫市镇，人名虚构、位置示意）</span><button id="demoClear">一键清掉</button></div>' : '';
@@ -723,6 +723,7 @@
   const tileGet = k => idb().then(db => new Promise(res => { const q = db.transaction('tiles', 'readonly').objectStore('tiles').get(k); q.onsuccess = () => res(q.result || null); q.onerror = () => res(null); })).catch(() => null);
   const tilePut = (k, blob) => idb().then(db => new Promise(res => { const q = db.transaction('tiles', 'readwrite').objectStore('tiles').put(blob, k); q.onsuccess = q.onerror = () => res(); })).catch(() => {});
   const tileClear = () => idb().then(db => new Promise(res => { const q = db.transaction('tiles', 'readwrite').objectStore('tiles').clear(); q.onsuccess = q.onerror = () => res(); })).catch(() => {});
+  const phClear = () => idb().then(db => new Promise(res => { const q = db.transaction('ph', 'readwrite').objectStore('ph').clear(); q.onsuccess = q.onerror = () => res(); })).catch(() => {});
   const phLoad = id => idb().then(db => new Promise(res => { const q = db.transaction('ph', 'readonly').objectStore('ph').get(id); q.onsuccess = () => res(q.result || []); q.onerror = () => res([]); })).catch(() => []);
   const phPut = (id, arr) => idb().then(db => new Promise((res, rej) => { const q = db.transaction('ph', 'readwrite').objectStore('ph').put(arr, id); q.onsuccess = () => res(); q.onerror = () => rej(q.error); }));
   const revokePh = () => { phUrls.forEach(u => URL.revokeObjectURL(u)); phUrls = []; };
@@ -1009,6 +1010,7 @@
   function doImport() {
     const p = (parsed && parsed.rows) ? parsed : doParse();
     if (!p || !p.rows.length) return toast('没认出数据，检查一下格式');
+    if ($('impClr') && $('impClr').checked) { S.cs = []; S.sel = null; $('impClr').checked = false; }
     const byC = new Map(), byNA = new Map();
     for (const c of S.cs) { if (c.c) byC.set(c.c, c); if (c.n) byNA.set(c.n + '\0' + c.a, c); }
     let added = 0, updated = 0;
@@ -1049,6 +1051,15 @@
     const res = kmlRes || await doKmlPreview(true);
     if (!res || (!res.updates.length && !res.adds.length)) return toast('没有可导入的内容');
     undoSnap = JSON.stringify(cleanCs());
+    if ($('kmlClr') && $('kmlClr').checked) {
+      S.cs = []; S.sel = null; $('kmlClr').checked = false;
+      const fresh = C.matchPoints(kmlPts, [], { fromWgs: $('kmlSys').value === 'wgs', overwrite: true });
+      for (const a of fresh.adds) S.cs.push(norm({ n: a.n, c: a.c, u: a.u, p: a.p, h: a.h, a: a.a, v: a.v, nt: a.nt, lat: a.lat, lng: a.lng }));
+      rebuildIndex(); persist(); close('mKml'); S.filter = 'all'; syncChips(); renderList();
+      const lls = S.cs.filter(c => c.lat != null).map(c => [c.lat, c.lng]);
+      if (lls.length) M.fitBounds(lls); else M.draw();
+      return toast('已清空旧数据并导入 ' + fresh.adds.length + ' 户正式数据！', 4000);
+    }
     for (const u of res.updates) { const c = byId(u.id); if (c) { c.lat = u.lat; c.lng = u.lng; } }
     for (const a of res.adds) S.cs.push(norm({ n: a.n, c: a.c, u: a.u, p: a.p, h: a.h, a: a.a, v: a.v, nt: a.nt, lat: a.lat, lng: a.lng }));
     rebuildIndex(); persist(); close('mKml'); S.filter = 'all'; syncChips(); renderList();
@@ -1198,7 +1209,8 @@
       (undoSnap ? mi('undo', '撤销上次导入', '回到导入之前') : '') +
       mi('weather', '查看今日天气', '硫市镇实时温度与出门作业提醒') +
       mi('cacheMap', '缓存当前区域卫星图（离线用）', '进山沟没信号也能看清这片屋顶') +
-      (demoCnt ? mi('demo', '清掉示例数据', demoCnt + ' 户假数据') : '') + '</div>' +
+      (demoCnt ? mi('demo', '只清掉内置示例数据', demoCnt + ' 户假数据') : '') +
+      mi('clr', '一键清空全部演示数据', '清掉全部测试户/待办/维修账与照片，准备导入正式数据') + '</div>' +
       mg('备份与导出') + '<div class="mcard">' +
       mi('bak', '加密备份', '密文，不含照片') + mi('rst', '恢复备份', '会替换当前全部数据') +
       mi('kml', '导出 KML（给奥维用）', '只有已定位的点') + mi('csv', '导出 CSV（明文，慎用）', '能拿 Excel 打开') + '</div>' +
@@ -1278,7 +1290,7 @@
     if (act === 'inkml') { kmlPts = kmlRes = null; $('kmlPrev').style.display = $('kmlHint').style.display = 'none'; $('kmlFile').value = ''; return open('mKml'); }
     if (act === 'undo') { if (!undoSnap || !confirm('回到上次导入之前的样子？')) return; S.cs = JSON.parse(undoSnap).map(norm); undoSnap = null; S.sel = null; rebuildIndex(); persist(); renderMore(); renderList(); M.draw(); return toast('已撤销'); }
     if (act === 'demo') { clearDemo(); return renderMore(); }
-    if (act === 'clr') { if (!confirm('清空所有用户和定位？不可撤销，建议先「加密备份」。')) return; S.cs = []; S.sel = null; rebuildIndex(); persist(); renderMore(); renderList(); M.draw(); return toast('已清空'); }
+    if (act === 'clr') { if (!confirm('确定清空当前全部 ' + S.cs.length + ' 户（含待办、维修账和照片）？\n清完后即可直接导入你自己的正式数据。')) return; S.cs = []; S.sel = null; undoSnap = null; closePop(); await phClear(); rebuildIndex(); persist(); renderMore(); renderList(); M.draw(); switchTab('users'); return toast('已全部清空，现在可直接导入你的正式数据', 3200); }
     if (act === 'tdt') {
       const k = prompt('更换天地图 key（留空则恢复内置默认 key）', TDT_TK);
       if (k === null) return; TDT_TK = k.trim() || DEF_TDT;
@@ -1353,6 +1365,9 @@
     $('list').onclick = e => {
       if (e.target && e.target.id === 'demoClear') return clearDemo();
       if (e.target && e.target.id === 'emptyAdd') return openDetail(null, { n: S.q });
+      if (e.target && e.target.id === 'emptyKml') { kmlPts = kmlRes = null; $('kmlPrev').style.display = $('kmlHint').style.display = 'none'; $('kmlFile').value = ''; return open('mKml'); }
+      if (e.target && e.target.id === 'emptyImp') { $('impPrev').style.display = 'none'; $('impText').value = ''; parsed = null; return open('mImport'); }
+      if (e.target && e.target.id === 'emptyNew') return openDetail(null, null);
       const dnBtn = e.target.closest && e.target.closest('button[data-done]');
       if (dnBtn) { e.stopPropagation(); return openLog(dnBtn.getAttribute('data-done'), true); }
       const jeBtn = e.target.closest && e.target.closest('[data-jedit]');
