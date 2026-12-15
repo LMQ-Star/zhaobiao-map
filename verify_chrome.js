@@ -202,6 +202,21 @@ async function connectCDP(port) {
     })()`);
     ok('点列表户名直接打开资料改名，点定位栏直接进地图选点', editFlow.ok, JSON.stringify(editFlow));
 
+    // 批量多选：全选 / 批量改村 / 取消多选
+    const batchRes = await cdp.ev(`(() => {
+      tabUsers.click();
+      btnBatch.click();
+      const barOn = batchbar.classList.contains('on');
+      bAll.click();
+      const cntTxt = bCnt.textContent;
+      const _p = window.prompt; window.prompt = () => '批量测试村';
+      bVil.click();
+      window.prompt = _p;
+      const hasVil = Array.from(selVillage.options).some(o => o.value === '批量测试村');
+      return { barOn, cntTxt, hasVil };
+    })()`);
+    ok('支持多选/一键全选与批量改村', batchRes.barOn && batchRes.cntTxt.includes('12') && batchRes.hasVil, JSON.stringify(batchRes));
+
     // 新建档案闭环：点新建→取消不留空户→新建填名后直接点「去地图选位置」标点，名字不丢失→删掉测试户
     const newFlow = await cdp.ev(`(() => {
       tabUsers.click();

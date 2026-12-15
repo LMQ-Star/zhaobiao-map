@@ -116,7 +116,7 @@ def main():
     # 7. 自动生成热更新 / 整包更新清单 dist/version.json（指向版本 tag 避免 CDN 旧缓存，SHA-256 100% 匹配）
     sha = lambda p: hashlib.sha256(open(p, 'rb').read()).hexdigest()
     repo = 'LMQ-Star/zhaobiao-map'
-    web_ver = '3.0'
+    web_ver = '3.1'
     ref = 'v' + web_ver
     mirrors = lambda f: ','.join([
         f'https://lmq-star.github.io/zhaobiao-map/dist/{f}',
@@ -127,7 +127,7 @@ def main():
         'webVer': web_ver,
         'apkCode': 7,
         'apkName': '1.5.3',
-        'notes': ['彻底理顺「用户」列表交互：不管有没有定位，点任何人的名字（包括未命名）直接打开个人资料改名字、改电话、删户，不再飞去地图绕圈子', '用户卡片下方直接排开「导航 / 地图 / 电话 / +待办 / 维修账」5个直白按钮，一点直达，零猜测', '资料弹窗里的「地图位置」改为醒目的蓝色可点击栏，直接点一下就跳去地图选位置或调位置，底部按钮也改说人话「去地图选位置 / 在地图查看」', '选完地图位置或点「用当前位置」时，地址栏若为空会自动通过天地图识别乡镇村路名帮你填好'],
+        'notes': ['「用户」页新增「多选」批量管理模式：点一下列表顶部的「多选」即可逐个勾选或一键「全选」当前筛选/搜索出的全部用户', '支持对勾选的用户一键批量「改村（所属文件夹）」、「改大屋」、「+待办（整片区批量加待办）」以及「删除」（带二次确认防误删）'],
         'htmlUrl': mirrors('app.html'),
         'htmlSha256': sha(os.path.join(DIST, 'app.html')),
         'apkUrl': mirrors('app.apk'),

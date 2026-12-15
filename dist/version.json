@@ -1,15 +1,13 @@
 {
-  "webVer": "3.0",
+  "webVer": "3.1",
   "apkCode": 7,
   "apkName": "1.5.3",
   "notes": [
-    "彻底理顺「用户」列表交互：不管有没有定位，点任何人的名字（包括未命名）直接打开个人资料改名字、改电话、删户，不再飞去地图绕圈子",
-    "用户卡片下方直接排开「导航 / 地图 / 电话 / +待办 / 维修账」5个直白按钮，一点直达，零猜测",
-    "资料弹窗里的「地图位置」改为醒目的蓝色可点击栏，直接点一下就跳去地图选位置或调位置，底部按钮也改说人话「去地图选位置 / 在地图查看」",
-    "选完地图位置或点「用当前位置」时，地址栏若为空会自动通过天地图识别乡镇村路名帮你填好"
+    "「用户」页新增「多选」批量管理模式：点一下列表顶部的「多选」即可逐个勾选或一键「全选」当前筛选/搜索出的全部用户",
+    "支持对勾选的用户一键批量「改村（所属文件夹）」、「改大屋」、「+待办（整片区批量加待办）」以及「删除」（带二次确认防误删）"
   ],
-  "htmlUrl": "https://lmq-star.github.io/zhaobiao-map/dist/app.html,https://fastly.jsdelivr.net/gh/LMQ-Star/zhaobiao-map@v3.0/dist/app.html,https://raw.githubusercontent.com/LMQ-Star/zhaobiao-map/v3.0/dist/app.html",
-  "htmlSha256": "65bfd1a12f501540cce8c83d971f42fe41c185ae2379dd5bc1ba69f7f4c86117",
-  "apkUrl": "https://lmq-star.github.io/zhaobiao-map/dist/app.apk,https://fastly.jsdelivr.net/gh/LMQ-Star/zhaobiao-map@v3.0/dist/app.apk,https://raw.githubusercontent.com/LMQ-Star/zhaobiao-map/v3.0/dist/app.apk",
-  "apkSha256": "b665baa777255ba5092c90bd2e34a11038ca74203490ba26ae1844fca357a2b0"
+  "htmlUrl": "https://lmq-star.github.io/zhaobiao-map/dist/app.html,https://fastly.jsdelivr.net/gh/LMQ-Star/zhaobiao-map@v3.1/dist/app.html,https://raw.githubusercontent.com/LMQ-Star/zhaobiao-map/v3.1/dist/app.html",
+  "htmlSha256": "981370ddb5e4d4287610a37961dc83d0c01b27059e4813916d78c8bbead8762b",
+  "apkUrl": "https://lmq-star.github.io/zhaobiao-map/dist/app.apk,https://fastly.jsdelivr.net/gh/LMQ-Star/zhaobiao-map@v3.1/dist/app.apk,https://raw.githubusercontent.com/LMQ-Star/zhaobiao-map/v3.1/dist/app.apk",
+  "apkSha256": "fb42b428cb1b171da7b4f599b871eb2f4cbe68a733a02947c8388b2446dc9279"
 }

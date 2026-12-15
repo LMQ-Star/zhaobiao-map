@@ -66,9 +66,18 @@
   </div>
 
   <section class="page" id="sheet">
-    <div class="sheet-head"><span id="listTitle">我的用户</span><span class="count" id="listCount"></span><select id="selVillage" class="vsel"></select></div>
+    <div class="sheet-head"><span id="listTitle">我的用户</span><span class="count" id="listCount"></span><button id="btnBatch" class="vsel-btn">多选</button><select id="selVillage" class="vsel"></select></div>
     <div class="list" id="list"></div>
   </section>
+
+  <div id="batchbar" class="batchbar">
+    <button id="bAll" class="ghost">全选</button>
+    <span id="bCnt" class="bcnt">已选 0 户</span>
+    <button id="bVil">改村</button>
+    <button id="bHouse">改大屋</button>
+    <button id="bJob">+待办</button>
+    <button id="bDel" class="bdel">删除</button>
+  </div>
 
   <section class="page page-more" id="pageMore">
     <div class="more-head">更多工具与设置</div>

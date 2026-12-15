@@ -7,7 +7,7 @@
   const open = id => $(id).classList.add('on'), close = id => $(id).classList.remove('on');
   const val = id => ($(id) ? $(id).value.trim() : '');
 
-  const S = { cs: [], tile: 'tdt', tileSet: false, sel: null, q: '', me: null, bind: null, key: null, salt: null, filter: 'all', village: '', hidePins: false, autoNext: true, locked: true, setupMode: false, popId: null, tab: 'map' };
+  const S = { cs: [], tile: 'tdt', tileSet: false, sel: null, q: '', me: null, bind: null, key: null, salt: null, filter: 'all', village: '', hidePins: false, autoNext: true, locked: true, setupMode: false, popId: null, tab: 'map', batch: false, picked: new Set() };
   let idMap = new Map(), houses = [], doneCnt = 0, demoCnt = 0, jobCnt = 0, M = null, DB = null, watchId = null;
   let fbTimer = 0, pTimer = 0, fails = 0, lockUntil = 0, editId = null, editDraft = null, logId = null, logFinishMode = false, jobEditId = null, parsed = null, kmlPts = null, kmlRes = null, undoSnap = null, phUrls = [], tileUrls = [];
   const DEF_TDT = '68dcb13a157b4056724672180b8b21ea';
@@ -609,17 +609,19 @@
           '<button data-info="' + c.id + '">👤 资料</button>' +
           '<button class="jb-done" data-done="' + c.id + '">✓ 修完结单</button></div></div>';
       } else {
-        const tel = telOf(c), rep = (c.log || []).length;
-        html += '<div class="row' + (S.sel === c.id ? ' sel' : '') + '" data-id="' + c.id + '">' +
-          '<div class="row-top" data-info="' + c.id + '"><div style="min-width:0;flex:1"><div class="nm">' +
+        const tel = telOf(c), rep = (c.log || []).length, pk = S.batch && S.picked.has(c.id);
+        html += '<div class="row' + (S.sel === c.id || pk ? ' sel' : '') + '" data-id="' + c.id + '">' +
+          '<div class="row-top" ' + (S.batch ? 'data-pick="' + c.id + '"' : 'data-info="' + c.id + '"') + '>' +
+          (S.batch ? '<span class="bchk' + (pk ? ' on' : '') + '">' + (pk ? '✓' : '') + '</span>' : '') +
+          '<div style="min-width:0;flex:1"><div class="nm">' +
           esc(c.n || '(未命名 · 点此改名)') + tags + '</div><div class="sub">' + esc([c.h, c.a].filter(Boolean).join(' · ') || '未填地址') +
           '</div>' + (c.c ? '<div class="sub">' + esc(c.c) + '</div>' : '') + '</div>' + (d ? '<div class="dist">' + d + '</div>' : '') + '</div>' +
-          '<div class="row-acts">' +
+          (S.batch ? '' : '<div class="row-acts">' +
           (c.lat != null ? '<button class="rbtn nav" data-go="' + c.id + '">🧭 导航</button><button class="rbtn" data-jump="' + c.id + '">🗺️ 地图</button>' : '<button class="rbtn todo" data-bind="' + c.id + '">📍 选位置</button>') +
           '<button class="rbtn call' + (tel ? '' : ' empty') + '" data-call="' + c.id + '">' + (tel ? '📞 电话' : '📞 填电话') + '</button>' +
           '<button class="rbtn job' + (c.td ? ' on' : '') + '" data-job="' + c.id + '">' + (c.td ? '待办中' : '+待办') + '</button>' +
           '<button class="rbtn" data-log="' + c.id + '">🛠️ 维修账' + (rep ? '(' + rep + ')' : '') + '</button>' +
-          '</div></div>';
+          '</div>') + '</div>';
       }
     }
     if (arr.length > LIST_CAP) html += '<div class="empty" style="padding:14px">还有 ' + (arr.length - LIST_CAP) + ' 户没显示。<br>用上面的搜索框缩小范围。</div>';
@@ -1351,7 +1353,23 @@
   }
 
   /* ================= 底部导航栏分页 & 启动接线 ================= */
+  function syncBatchBar() {
+    const bb = $('batchbar'), btn = $('btnBatch');
+    if (btn) { btn.textContent = S.batch ? '取消' : '多选'; btn.classList.toggle('on', S.batch); }
+    if (!bb) return;
+    bb.classList.toggle('on', S.batch && S.tab === 'users');
+    const arr = filtered(), allSel = arr.length > 0 && arr.every(c => S.picked.has(c.id));
+    if ($('bAll')) $('bAll').textContent = allSel ? '全不选' : '全选(' + arr.length + ')';
+    if ($('bCnt')) $('bCnt').textContent = '已选 ' + S.picked.size + ' 户';
+    const ls = $('list'); if (ls) ls.style.paddingBottom = (S.batch && S.tab === 'users') ? '68px' : '14px';
+  }
+  function setBatch(on) {
+    S.batch = !!on;
+    if (!S.batch) S.picked.clear();
+    syncBatchBar(); renderList();
+  }
   function switchTab(tab) {
+    if (S.batch && tab !== 'users') { S.batch = false; S.picked.clear(); }
     S.tab = tab || 'map';
     const app = $('app');
     app.classList.remove('tab-map', 'tab-users', 'tab-jobs', 'tab-more');
@@ -1361,6 +1379,7 @@
     else if (S.tab === 'users') { if (S.filter === 'job') S.filter = 'all'; syncChips(); renderList(); }
     else if (S.tab === 'more') renderMore();
     else if (S.tab === 'map' && M) M.resize();
+    syncBatchBar();
   }
   const syncChips = () => document.querySelectorAll('.chip[data-f]').forEach(b => b.classList.toggle('on', b.getAttribute('data-f') === S.filter));
   function enterApp() {
@@ -1400,6 +1419,12 @@
       if (jeBtn) { e.stopPropagation(); return openJobModal(jeBtn.getAttribute('data-jedit'), true); }
       const lgBtn = e.target.closest && e.target.closest('button[data-log]');
       if (lgBtn) { e.stopPropagation(); return openLog(lgBtn.getAttribute('data-log'), false); }
+      const pkEl = e.target.closest && e.target.closest('[data-pick]');
+      if (pkEl) {
+        const pid = pkEl.getAttribute('data-pick');
+        if (S.picked.has(pid)) S.picked.delete(pid); else S.picked.add(pid);
+        syncBatchBar(); renderList(); return;
+      }
       const inBtn = e.target.closest && e.target.closest('[data-info]');
       if (inBtn) { e.stopPropagation(); return openDetail(inBtn.getAttribute('data-info')); }
       const callBtn = e.target.closest && e.target.closest('button[data-call]');
@@ -1421,6 +1446,47 @@
       syncChips(); persist(); renderList();
     });
     $('btnLayer').onclick = cycleTile; $('btnLoc').onclick = locateMe;
+    $('btnBatch').onclick = () => setBatch(!S.batch);
+    $('bAll').onclick = () => {
+      const arr = filtered(), allSel = arr.length > 0 && arr.every(c => S.picked.has(c.id));
+      if (allSel) arr.forEach(c => S.picked.delete(c.id)); else arr.forEach(c => S.picked.add(c.id));
+      syncBatchBar(); renderList();
+    };
+    $('bVil').onclick = () => {
+      if (!S.picked.size) return toast('请先勾选用户');
+      const v = prompt('把已选 ' + S.picked.size + ' 户统一归到哪个村 / 文件夹？（留空则清空手动分组）', '');
+      if (v === null) return;
+      for (const c of S.cs) if (S.picked.has(c.id)) c.v = v.trim();
+      rebuildIndex(); persist(); setBatch(false); M.draw();
+      toast('已修改 ' + (v.trim() ? '所属村为「' + v.trim() + '」' : '清空手动分组'));
+    };
+    $('bHouse').onclick = () => {
+      if (!S.picked.size) return toast('请先勾选用户');
+      const h = prompt('把已选 ' + S.picked.size + ' 户的大屋 / 院子统一改为：', '');
+      if (h === null) return;
+      for (const c of S.cs) if (S.picked.has(c.id)) c.h = h.trim();
+      rebuildIndex(); persist(); setBatch(false); M.draw();
+      toast('已批量修改大屋');
+    };
+    $('bJob').onclick = () => {
+      if (!S.picked.size) return toast('请先勾选用户');
+      const m = prompt('把已选 ' + S.picked.size + ' 户批量加入今日待办，可填共同原因（如：片区检修停电，可留空）：', '');
+      if (m === null) return;
+      const t = nowParts().short;
+      for (const c of S.cs) if (S.picked.has(c.id)) { c.td = 1; if (m.trim()) c.tdm = m.trim(); if (!c.tdt) c.tdt = t; }
+      rebuildIndex(); persist(); setBatch(false); M.draw();
+      toast('已批量加入今日待办');
+    };
+    $('bDel').onclick = () => {
+      if (!S.picked.size) return toast('请先勾选要删除的用户');
+      const n = S.picked.size;
+      if (!confirm('确定批量删除已选的 ' + n + ' 户？删掉后不可恢复！')) return;
+      S.cs = S.cs.filter(c => !S.picked.has(c.id));
+      if (S.sel && S.picked.has(S.sel)) S.sel = null;
+      if (S.popId && S.picked.has(S.popId)) closePop();
+      rebuildIndex(); persist(); setBatch(false); M.draw();
+      toast('已批量删除 ' + n + ' 户');
+    };
     $('btnAdd').onclick = () => openDetail(null, null);
     $('btnImport').onclick = () => { $('impPrev').style.display = 'none'; $('impText').value = ''; parsed = null; open('mImport'); };
     $('impCancel').onclick = () => close('mImport'); $('impParse').onclick = doParse; $('impOk').onclick = doImport;

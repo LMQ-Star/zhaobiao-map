@@ -114,8 +114,18 @@ button.wide{width:100%}
 .sheet-head{display:flex;align-items:center;gap:8px;padding:10px 14px 8px;flex:none;background:#fff;border-bottom:1px solid var(--line)}
 .sheet-head span:first-child{font-weight:700;font-size:14.5px}
 .count{color:var(--tx2);font-size:12px}
-.vsel{margin-left:auto;width:auto;max-width:142px;height:28px;padding:0 6px;font-size:12px;border-radius:8px;background:#f3f4f6;border:1px solid var(--line);color:#374151}
-.tab-jobs .vsel{display:none}
+.vsel-btn{margin-left:auto;height:28px;padding:0 9px;font-size:12px;border-radius:8px;background:#f3f4f6;border:1px solid var(--line);color:#374151;font-weight:600}
+.vsel-btn.on{background:#111827;border-color:#111827;color:#fff}
+.vsel{width:auto;max-width:128px;height:28px;padding:0 6px;font-size:12px;border-radius:8px;background:#f3f4f6;border:1px solid var(--line);color:#374151}
+.tab-jobs .vsel,.tab-jobs .vsel-btn{display:none}
+.batchbar{position:fixed;left:8px;right:8px;bottom:calc(var(--tab-h) + 8px);z-index:955;display:none;gap:5px;align-items:center;
+  background:#fff;border:1px solid var(--line);border-radius:13px;padding:7px 8px;box-shadow:0 6px 22px rgba(0,0,0,.18)}
+.batchbar.on{display:flex}
+.batchbar button{height:32px;padding:0 8px;font-size:12px;border-radius:8px;font-weight:600}
+.batchbar .bcnt{font-size:12px;color:#374151;font-weight:600;margin-right:auto;white-space:nowrap}
+.batchbar .bdel{background:#fef2f2;border-color:#fecaca;color:#dc2626}
+.bchk{width:20px;height:20px;border-radius:50%;border:2px solid #cbd5e1;flex:none;margin-top:2px;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;color:#fff;background:#fff}
+.bchk.on{background:var(--accent);border-color:var(--accent)}
 .list{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:6px 10px 14px}
 .row{display:flex;flex-direction:column;gap:6px;padding:10px 11px;margin-bottom:7px;background:#fff;border:1px solid #eef0f2;border-radius:12px}
 .row.sel{background:#eef4ff;border-color:#bfdbfe}
