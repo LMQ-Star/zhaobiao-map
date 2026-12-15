@@ -626,6 +626,7 @@
     }
     if (arr.length > LIST_CAP) html += '<div class="empty" style="padding:14px">还有 ' + (arr.length - LIST_CAP) + ' 户没显示。<br>用上面的搜索框缩小范围。</div>';
     $('list').innerHTML = html;
+    if (S.batch) syncBatchBar();
   }
   function clearDemo() {
     if (!demoCnt || !confirm('清掉 ' + demoCnt + ' 户示例数据？\n你自己导入的用户和定位不会动。')) return;
@@ -1027,6 +1028,11 @@
   }
   function doParse() {
     const t = $('impText').value; if (!t.trim()) { toast('先把表粘进来'); return null; }
+    if (/<(kml|Placemark|gpx)\b/i.test(t.slice(0, 2000))) {
+      toast('检测到这是奥维 KML/GPX 标注文件，已自动帮你转到奥维导入！', 3200);
+      close('mImport'); kmlPts = C.parseAny(t); kmlRes = null; $('kmlFile').value = '';
+      open('mKml'); doKmlPreview(true); return null;
+    }
     parsed = C.parseText(t); const box = $('impPrev');
     if (parsed.rows.length) {
       box.innerHTML = '<table><tr><th>户名</th><th>资产编号</th><th>用户编号</th><th>电话</th><th>大屋</th></tr>' +
@@ -1057,7 +1063,7 @@
   }
   async function doKmlPreview(quiet) {
     const f = $('kmlFile').files && $('kmlFile').files[0];
-    if (!f) { if (!quiet) toast('先选一个 KML/KMZ/GPX 文件'); return null; }
+    if (!kmlPts && !f) { if (!quiet) toast('先选一个 KML/KMZ/GPX 文件'); return null; }
     try {
       if (!kmlPts) {
         toast('正在读文件…', 1200);
@@ -1490,7 +1496,20 @@
     $('btnAdd').onclick = () => openDetail(null, null);
     $('btnImport').onclick = () => { $('impPrev').style.display = 'none'; $('impText').value = ''; parsed = null; open('mImport'); };
     $('impCancel').onclick = () => close('mImport'); $('impParse').onclick = doParse; $('impOk').onclick = doImport;
-    $('impFile').onchange = e => { const f = e.target.files && e.target.files[0]; if (f) f.text().then(t => { $('impText').value = t; doParse(); }); };
+    $('impGoKml').onclick = () => { close('mImport'); kmlPts = kmlRes = null; $('kmlPrev').style.display = $('kmlHint').style.display = 'none'; $('kmlFile').value = ''; open('mKml'); };
+    $('impFile').onchange = async e => {
+      const f = e.target.files && e.target.files[0]; if (!f) return;
+      if (/\.(kml|kmz|kmzm|ovkml|ovkmz|gpx)$/i.test(f.name || '')) {
+        close('mImport');
+        try {
+          kmlPts = /\.(kmz|kmzm|ovkmz)$/i.test(f.name) ? C.parseAny(await C.unzipKmz(await f.arrayBuffer())) : C.parseAny(await f.text());
+          kmlRes = null; $('kmlFile').value = ''; open('mKml'); doKmlPreview(true);
+          toast('已自动识别为奥维标注文件', 2200);
+        } catch (err) { toast((err && err.message) || '文件读不了', 3200); }
+        return;
+      }
+      f.text().then(t => { $('impText').value = t; doParse(); });
+    };
     $('btnBindCancel').onclick = () => { closeBind(); M.draw(); }; $('btnBindOk').onclick = () => confirmBind(false);
     $('btnBindHouse').onclick = () => confirmBind(true);
     $('btnZoomIn').onclick = () => M && M.zoomBy(1); $('btnZoomOut').onclick = () => M && M.zoomBy(-1);

@@ -116,7 +116,7 @@ def main():
     # 7. 自动生成热更新 / 整包更新清单 dist/version.json（指向版本 tag 避免 CDN 旧缓存，SHA-256 100% 匹配）
     sha = lambda p: hashlib.sha256(open(p, 'rb').read()).hexdigest()
     repo = 'LMQ-Star/zhaobiao-map'
-    web_ver = '3.1'
+    web_ver = '3.2'
     ref = 'v' + web_ver
     mirrors = lambda f: ','.join([
         f'https://lmq-star.github.io/zhaobiao-map/dist/{f}',
@@ -127,7 +127,7 @@ def main():
         'webVer': web_ver,
         'apkCode': 7,
         'apkName': '1.5.3',
-        'notes': ['「用户」页新增「多选」批量管理模式：点一下列表顶部的「多选」即可逐个勾选或一键「全选」当前筛选/搜索出的全部用户', '支持对勾选的用户一键批量「改村（所属文件夹）」、「改大屋」、「+待办（整片区批量加待办）」以及「删除」（带二次确认防误删）'],
+        'notes': ['堵死导入乱码坑：点右上角「导入」如果不小心选了奥维 KML/KMZ/GPX 文件，会自动识别并转到奥维标点导入，不再解析出几百条 XML 乱码', '「导入」弹窗内直接新增「切到奥维 KML 导入」快捷入口，不用再去更多里找', '多选模式下「全选」按钮改为醒目蓝色，切换「待定位 / 已定位 / 按村」筛选时全选计数实时同步'],
         'htmlUrl': mirrors('app.html'),
         'htmlSha256': sha(os.path.join(DIST, 'app.html')),
         'apkUrl': mirrors('app.apk'),

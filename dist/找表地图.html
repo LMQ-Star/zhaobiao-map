@@ -132,6 +132,7 @@ button.wide{width:100%}
   background:#fff;border:1px solid var(--line);border-radius:13px;padding:7px 8px;box-shadow:0 6px 22px rgba(0,0,0,.18)}
 .batchbar.on{display:flex}
 .batchbar button{height:32px;padding:0 8px;font-size:12px;border-radius:8px;font-weight:600}
+.batchbar .ball{background:#eff6ff;border-color:#93c5fd;color:#1d4ed8}
 .batchbar .bcnt{font-size:12px;color:#374151;font-weight:600;margin-right:auto;white-space:nowrap}
 .batchbar .bdel{background:#fef2f2;border-color:#fecaca;color:#dc2626}
 .bchk{width:20px;height:20px;border-radius:50%;border:2px solid #cbd5e1;flex:none;margin-top:2px;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;color:#fff;background:#fff}
@@ -291,7 +292,7 @@ textarea{min-height:120px;resize:vertical;font-family:ui-monospace,Menlo,monospa
   </section>
 
   <div id="batchbar" class="batchbar">
-    <button id="bAll" class="ghost">全选</button>
+    <button id="bAll" class="ball">全选</button>
     <span id="bCnt" class="bcnt">已选 0 户</span>
     <button id="bVil">改村</button>
     <button id="bHouse">改大屋</button>
@@ -318,9 +319,9 @@ textarea{min-height:120px;resize:vertical;font-family:ui-monospace,Menlo,monospa
   <div class="dlg">
     <h3>导入用户名单</h3>
     <div class="body">
-      <div class="tip">把内网导出的表粘进来，或选 <b>CSV / TXT</b> 文件。列顺序随意，自动认出<b>资产编号、户名、用户编号、电话</b>。</div>
+      <div class="tip">把内网导出的表粘进来，或选 <b>CSV / TXT</b> 文件。如果要导奥维 <b>KML / KMZ</b> 标注点，直接点下方按钮：<button type="button" id="impGoKml" style="height:26px;font-size:12px;margin-left:4px;border-color:#93c5fd;color:#1d4ed8">切到奥维 KML 导入 ›</button></div>
       <textarea id="impText" placeholder="例如：&#10;4301234567890	张建国	1002345678	13873700001"></textarea>
-      <div class="field"><input type="file" id="impFile" accept=".csv,.txt,text/plain" class="fraw"></div>
+      <div class="field"><input type="file" id="impFile" accept=".csv,.txt,.kml,.kmz,.ovkml,.gpx,text/plain" class="fraw"></div>
       <div class="field rowchk"><input type="checkbox" id="impClr"><label for="impClr">导入前先清空当前示范/全部数据</label></div>
       <div id="impPrev" class="prev" style="display:none"></div>
     </div>
@@ -1338,6 +1339,7 @@ textarea{min-height:120px;resize:vertical;font-family:ui-monospace,Menlo,monospa
     }
     if (arr.length > LIST_CAP) html += '<div class="empty" style="padding:14px">还有 ' + (arr.length - LIST_CAP) + ' 户没显示。<br>用上面的搜索框缩小范围。</div>';
     $('list').innerHTML = html;
+    if (S.batch) syncBatchBar();
   }
   function clearDemo() {
     if (!demoCnt || !confirm('清掉 ' + demoCnt + ' 户示例数据？\n你自己导入的用户和定位不会动。')) return;
@@ -1739,6 +1741,11 @@ textarea{min-height:120px;resize:vertical;font-family:ui-monospace,Menlo,monospa
   }
   function doParse() {
     const t = $('impText').value; if (!t.trim()) { toast('先把表粘进来'); return null; }
+    if (/<(kml|Placemark|gpx)\b/i.test(t.slice(0, 2000))) {
+      toast('检测到这是奥维 KML/GPX 标注文件，已自动帮你转到奥维导入！', 3200);
+      close('mImport'); kmlPts = C.parseAny(t); kmlRes = null; $('kmlFile').value = '';
+      open('mKml'); doKmlPreview(true); return null;
+    }
     parsed = C.parseText(t); const box = $('impPrev');
     if (parsed.rows.length) {
       box.innerHTML = '<table><tr><th>户名</th><th>资产编号</th><th>用户编号</th><th>电话</th><th>大屋</th></tr>' +
@@ -1769,7 +1776,7 @@ textarea{min-height:120px;resize:vertical;font-family:ui-monospace,Menlo,monospa
   }
   async function doKmlPreview(quiet) {
     const f = $('kmlFile').files && $('kmlFile').files[0];
-    if (!f) { if (!quiet) toast('先选一个 KML/KMZ/GPX 文件'); return null; }
+    if (!kmlPts && !f) { if (!quiet) toast('先选一个 KML/KMZ/GPX 文件'); return null; }
     try {
       if (!kmlPts) {
         toast('正在读文件…', 1200);
@@ -2202,7 +2209,20 @@ textarea{min-height:120px;resize:vertical;font-family:ui-monospace,Menlo,monospa
     $('btnAdd').onclick = () => openDetail(null, null);
     $('btnImport').onclick = () => { $('impPrev').style.display = 'none'; $('impText').value = ''; parsed = null; open('mImport'); };
     $('impCancel').onclick = () => close('mImport'); $('impParse').onclick = doParse; $('impOk').onclick = doImport;
-    $('impFile').onchange = e => { const f = e.target.files && e.target.files[0]; if (f) f.text().then(t => { $('impText').value = t; doParse(); }); };
+    $('impGoKml').onclick = () => { close('mImport'); kmlPts = kmlRes = null; $('kmlPrev').style.display = $('kmlHint').style.display = 'none'; $('kmlFile').value = ''; open('mKml'); };
+    $('impFile').onchange = async e => {
+      const f = e.target.files && e.target.files[0]; if (!f) return;
+      if (/\.(kml|kmz|kmzm|ovkml|ovkmz|gpx)$/i.test(f.name || '')) {
+        close('mImport');
+        try {
+          kmlPts = /\.(kmz|kmzm|ovkmz)$/i.test(f.name) ? C.parseAny(await C.unzipKmz(await f.arrayBuffer())) : C.parseAny(await f.text());
+          kmlRes = null; $('kmlFile').value = ''; open('mKml'); doKmlPreview(true);
+          toast('已自动识别为奥维标注文件', 2200);
+        } catch (err) { toast((err && err.message) || '文件读不了', 3200); }
+        return;
+      }
+      f.text().then(t => { $('impText').value = t; doParse(); });
+    };
     $('btnBindCancel').onclick = () => { closeBind(); M.draw(); }; $('btnBindOk').onclick = () => confirmBind(false);
     $('btnBindHouse').onclick = () => confirmBind(true);
     $('btnZoomIn').onclick = () => M && M.zoomBy(1); $('btnZoomOut').onclick = () => M && M.zoomBy(-1);

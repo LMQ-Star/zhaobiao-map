@@ -1,13 +1,14 @@
 {
-  "webVer": "3.1",
+  "webVer": "3.2",
   "apkCode": 7,
   "apkName": "1.5.3",
   "notes": [
-    "「用户」页新增「多选」批量管理模式：点一下列表顶部的「多选」即可逐个勾选或一键「全选」当前筛选/搜索出的全部用户",
-    "支持对勾选的用户一键批量「改村（所属文件夹）」、「改大屋」、「+待办（整片区批量加待办）」以及「删除」（带二次确认防误删）"
+    "堵死导入乱码坑：点右上角「导入」如果不小心选了奥维 KML/KMZ/GPX 文件，会自动识别并转到奥维标点导入，不再解析出几百条 XML 乱码",
+    "「导入」弹窗内直接新增「切到奥维 KML 导入」快捷入口，不用再去更多里找",
+    "多选模式下「全选」按钮改为醒目蓝色，切换「待定位 / 已定位 / 按村」筛选时全选计数实时同步"
   ],
-  "htmlUrl": "https://lmq-star.github.io/zhaobiao-map/dist/app.html,https://fastly.jsdelivr.net/gh/LMQ-Star/zhaobiao-map@v3.1/dist/app.html,https://raw.githubusercontent.com/LMQ-Star/zhaobiao-map/v3.1/dist/app.html",
-  "htmlSha256": "981370ddb5e4d4287610a37961dc83d0c01b27059e4813916d78c8bbead8762b",
-  "apkUrl": "https://lmq-star.github.io/zhaobiao-map/dist/app.apk,https://fastly.jsdelivr.net/gh/LMQ-Star/zhaobiao-map@v3.1/dist/app.apk,https://raw.githubusercontent.com/LMQ-Star/zhaobiao-map/v3.1/dist/app.apk",
-  "apkSha256": "fb42b428cb1b171da7b4f599b871eb2f4cbe68a733a02947c8388b2446dc9279"
+  "htmlUrl": "https://lmq-star.github.io/zhaobiao-map/dist/app.html,https://fastly.jsdelivr.net/gh/LMQ-Star/zhaobiao-map@v3.2/dist/app.html,https://raw.githubusercontent.com/LMQ-Star/zhaobiao-map/v3.2/dist/app.html",
+  "htmlSha256": "3522c88ec6c008c260354e99dd8fd7430f48112a80cf0c9c7b3813c526c02bac",
+  "apkUrl": "https://lmq-star.github.io/zhaobiao-map/dist/app.apk,https://fastly.jsdelivr.net/gh/LMQ-Star/zhaobiao-map@v3.2/dist/app.apk,https://raw.githubusercontent.com/LMQ-Star/zhaobiao-map/v3.2/dist/app.apk",
+  "apkSha256": "da4514f52d1ae1532991ec6ca4f1af3491716941db83b09999011ad0e4d70502"
 }

@@ -71,7 +71,7 @@
   </section>
 
   <div id="batchbar" class="batchbar">
-    <button id="bAll" class="ghost">全选</button>
+    <button id="bAll" class="ball">全选</button>
     <span id="bCnt" class="bcnt">已选 0 户</span>
     <button id="bVil">改村</button>
     <button id="bHouse">改大屋</button>
@@ -98,9 +98,9 @@
   <div class="dlg">
     <h3>导入用户名单</h3>
     <div class="body">
-      <div class="tip">把内网导出的表粘进来，或选 <b>CSV / TXT</b> 文件。列顺序随意，自动认出<b>资产编号、户名、用户编号、电话</b>。</div>
+      <div class="tip">把内网导出的表粘进来，或选 <b>CSV / TXT</b> 文件。如果要导奥维 <b>KML / KMZ</b> 标注点，直接点下方按钮：<button type="button" id="impGoKml" style="height:26px;font-size:12px;margin-left:4px;border-color:#93c5fd;color:#1d4ed8">切到奥维 KML 导入 ›</button></div>
       <textarea id="impText" placeholder="例如：&#10;4301234567890	张建国	1002345678	13873700001"></textarea>
-      <div class="field"><input type="file" id="impFile" accept=".csv,.txt,text/plain" class="fraw"></div>
+      <div class="field"><input type="file" id="impFile" accept=".csv,.txt,.kml,.kmz,.ovkml,.gpx,text/plain" class="fraw"></div>
       <div class="field rowchk"><input type="checkbox" id="impClr"><label for="impClr">导入前先清空当前示范/全部数据</label></div>
       <div id="impPrev" class="prev" style="display:none"></div>
     </div>
