@@ -7,5 +7,5 @@ for k, p in {'/*APP_CSS*/': 'src/app.css', '/*CORE_JS*/': 'src/core.js', '/*APP_
     assert k not in html, k
 os.makedirs(os.path.join(b, 'dist'), exist_ok=True)
 out = os.path.join(b, 'dist', '找表地图.html')
-io.open(out, 'w', encoding='utf-8').write(html)
+io.open(out, 'w', encoding='utf-8', newline='\n').write(html)
 print('built', out, len(html.encode('utf-8')), 'bytes')

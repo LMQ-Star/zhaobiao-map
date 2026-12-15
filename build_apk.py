@@ -113,23 +113,25 @@ def main():
     # 同步一份纯 ASCII 文件名，确保各大 CDN 节点零编码问题
     shutil.copyfile(os.path.join(DIST, '找表地图.html'), os.path.join(DIST, 'app.html'))
     shutil.copyfile(out_apk, os.path.join(DIST, 'app.apk'))
-    # 7. 自动生成热更新 / 整包更新清单 dist/version.json（内置多节点加速 + SHA-256 防篡改校验）
+    # 7. 自动生成热更新 / 整包更新清单 dist/version.json（指向版本 tag 避免 CDN 旧缓存，SHA-256 100% 匹配）
     sha = lambda p: hashlib.sha256(open(p, 'rb').read()).hexdigest()
     repo = 'LMQ-Star/zhaobiao-map'
+    web_ver = '1.5.1'
+    ref = 'v' + web_ver
     mirrors = lambda f: ','.join([
-        f'https://fastly.jsdelivr.net/gh/{repo}@main/dist/{f}',
-        f'https://gcore.jsdelivr.net/gh/{repo}@main/dist/{f}',
-        f'https://raw.githubusercontent.com/{repo}/main/dist/{f}'
+        f'https://fastly.jsdelivr.net/gh/{repo}@{ref}/dist/{f}',
+        f'https://gcore.jsdelivr.net/gh/{repo}@{ref}/dist/{f}',
+        f'https://raw.githubusercontent.com/{repo}/{ref}/dist/{f}'
     ])
     ver = {
-        'webVer': '1.5',
+        'webVer': web_ver,
         'apkCode': 5,
         'apkName': '1.4',
         'notes': [
             '地图放大缩小不再闪烁、不出现黑方块，看卫星图更顺滑',
             '点「导航过去」直接打开高德地图 App 算路线，不用再点网页',
             '密码锁和防截屏改成在「⋮ 更多」里自由开关，默认直接能用',
-            '新增「一键更新」中文更新说明页面，每次改了什么一目了然'
+            '新增「一键更新」中文更新说明页面，修复更新校验提示问题'
         ],
         'htmlUrl': mirrors('app.html'),
         'htmlSha256': sha(os.path.join(DIST, 'app.html')),
