@@ -65,14 +65,14 @@
   /* 数据统一存 GCJ-02（兼容旧存档与高德路线导航），天地图底图是 CGCS2000/WGS-84，显示与拾取自动互转消除 500m 偏移 */
   const gcj2disp = (lat, lng) => { const w = C.gcj2wgs(lat, lng); return [lng2x(w[1]), lat2y(w[0])]; };
   const norm = c => ({
-    id: c.id || uid(), c: c.c || '', n: c.n || '', u: c.u || '', p: c.p || '', h: c.h || '', a: c.a || '', nt: c.nt || '', v: c.v || '',
+    id: c.id || uid(), o: c.o || '', c: c.c || '', n: c.n || '', u: c.u || '', p: c.p || '', h: c.h || '', a: c.a || '', nt: c.nt || '', v: c.v || '',
     d: c.d ? 1 : 0, td: c.td ? 1 : 0, tdm: c.tdm || '', tdt: c.tdt || '', photos: c.photos || 0,
     log: Array.isArray(c.log) ? c.log : [],
     lat: (typeof c.lat === 'number' && isFinite(c.lat)) ? c.lat : null,
     lng: (typeof c.lng === 'number' && isFinite(c.lng)) ? c.lng : null
   });
   const byId = id => idMap.get(id) || null;
-  const cleanCs = () => S.cs.map(({ id, c, n, u, p, h, a, nt, v, d, td, tdm, tdt, photos, log, lat, lng }) => ({ id, c, n, u, p, h, a, nt, v: v || '', d, td: td || 0, tdm: tdm || '', tdt: tdt || '', photos: photos || 0, log: log || [], lat, lng }));
+  const cleanCs = () => S.cs.map(({ id, o, c, n, u, p, h, a, nt, v, d, td, tdm, tdt, photos, log, lat, lng }) => ({ id, o: o || '', c, n, u, p, h, a, nt, v: v || '', d, td: td || 0, tdm: tdm || '', tdt: tdt || '', photos: photos || 0, log: log || [], lat, lng }));
   function villageOf(c) {
     if (c.v) return c.v;
     const m = (c.a || '').match(/([\u4e00-\u9fa5]{1,5}(?:村|社区|居委会))/);
@@ -99,7 +99,7 @@
       c._v = villageOf(c);
       c._rep = (c.log || []).length;
       vMap.set(c._v, (vMap.get(c._v) || 0) + 1);
-      c._s = (c.n + c.c + c.u + c.p + c.h + c.a + c.nt + c._v + (c.log || []).map(x => x.m).join('')).toLowerCase().replace(/\s/g, '');
+      c._s = (c.n + c.c + c.u + c.p + c.h + c.a + c.nt + c._v + (c.o || '') + (c.log || []).map(x => x.m).join('')).toLowerCase().replace(/\s/g, '');
       if (c.lat != null && c.lng != null) {
         [c._mx, c._my] = gcj2disp(c.lat, c.lng); doneCnt++;
         if (c.h) { let a = g.get(c.h); if (!a) g.set(c.h, a = []); a.push(c); }
@@ -114,7 +114,7 @@
     if (sv) {
       const vs = [...vMap.entries()].sort((a, b) => b[1] - a[1]);
       if (S.village && !vMap.has(S.village)) S.village = '';
-      sv.innerHTML = '<option value="">全部村(' + S.cs.length + ')</option>' +
+      sv.innerHTML = '<option value="">全部台区/村(' + S.cs.length + ')</option>' +
         vs.map(([k, n]) => '<option value="' + esc(k) + '"' + (S.village === k ? ' selected' : '') + '>' + esc(k) + '(' + n + ')</option>').join('');
     }
     const vb = $('vbar');
@@ -594,7 +594,8 @@
       (k.warn ? '<div class="warnbar">⚠️ 安全提醒：' + esc(c.nt || c.n) + '</div>' : '') +
       (k.pv ? '<div class="pvbar">☀️ 光伏用户：作业前注意防反送电</div>' : '');
     const rows = [
-      c.c && '<b>资产编号</b> ' + esc(c.c), c.u && '<b>用户编号</b> ' + esc(c.u),
+      c.v && '<b>台区/村</b> ' + esc(c.v), c.o && '<b>责任人</b> ' + esc(c.o),
+      c.c && '<b>电能表号</b> ' + esc(c.c), c.u && '<b>用户编号</b> ' + esc(c.u),
       c.p && '<b>电话</b> <a href="tel:' + esc(c.p.replace(/\D/g, '')) + '">' + esc(c.p) + '</a>',
       c.h && '<b>大屋</b> ' + esc(c.h), c.a && esc(c.a), c.nt && '<b>备注</b> ' + esc(c.nt),
       S.me && isFinite(c._d) && '<b>离你</b> ' + C.fmtDist(c._d)
@@ -671,8 +672,8 @@
           '<div class="row-top" ' + (S.batch ? 'data-pick="' + c.id + '"' : 'data-info="' + c.id + '"') + '>' +
           (S.batch ? '<span class="bchk' + (pk ? ' on' : '') + '">' + (pk ? '✓' : '') + '</span>' : '') +
           '<div style="min-width:0;flex:1"><div class="nm">' +
-          esc(c.n || '(未命名 · 点此改名)') + tags + '</div><div class="sub">' + esc([c.h, c.a].filter(Boolean).join(' · ') || '未填地址') +
-          '</div>' + (c.c ? '<div class="sub">' + esc(c.c) + '</div>' : '') + '</div>' + (d ? '<div class="dist">' + d + '</div>' : '') + '</div>' +
+          esc(c.n || '(未命名 · 点此改名)') + tags + '</div><div class="sub">' + esc([c.v, c.h, c.a].filter(Boolean).join(' · ') || '未填地址') +
+          '</div>' + ((c.c || c.u || c.o) ? '<div class="sub">' + esc([c.c && ('表号 ' + c.c), c.u && ('户号 ' + c.u), c.o].filter(Boolean).join(' · ')) + '</div>' : '') + '</div>' + (d ? '<div class="dist">' + d + '</div>' : '') + '</div>' +
           (S.batch ? '' : '<div class="row-acts">' +
           (c.lat != null ? '<button class="rbtn nav" data-go="' + c.id + '">🧭 导航</button><button class="rbtn" data-jump="' + c.id + '">🗺️ 地图</button>' : '<button class="rbtn todo" data-bind="' + c.id + '">📍 选位置</button>') +
           '<button class="rbtn call' + (tel ? '' : ' empty') + '" data-call="' + c.id + '">' + (tel ? '📞 电话' : '📞 填电话') + '</button>' +
@@ -1028,10 +1029,10 @@
     $('dBody').innerHTML = (k.warn ? '<div class="warnbar">⚠️ 安全提醒：' + esc(c.nt || c.n) + '</div>' : '') +
       (k.pv ? '<div class="pvbar">☀️ 光伏用户：作业前注意防反送电</div>' : '') +
       (isNew ? '' : '<div class="dquick"><button type="button" id="dqCall" class="' + (telNum ? 'dq-call' : '') + '">' + (telNum ? '📞 拨打电话' : '📞 补填电话') + '</button><button type="button" id="dqCam">📷 拍表箱照</button><button type="button" id="dqLog">🛠️ 维修账' + (rep ? '(' + rep + ')' : '') + '</button></div>') +
-      '<div class="fgrid">' + fld('户名（必填）', 'e_n', c.n) + fld('所属村（留空自动分）', 'e_v', c.v) + '</div>' +
-      '<div class="fgrid">' + fld('电话', 'e_p', c.p, 'tel') + fld('大屋 / 院子', 'e_h', c.h) + '</div>' +
-      '<div class="fgrid">' + fld('资产编号', 'e_c', c.c) + fld('用户编号', 'e_u', c.u) + '</div>' +
-      fld('地址（选完位置会自动填）', 'e_a', c.a) +
+      '<div class="fgrid">' + fld('用户名称（必填）', 'e_n', c.n) + fld('台区名称 / 所属村', 'e_v', c.v) + '</div>' +
+      '<div class="fgrid">' + fld('联系电话', 'e_p', c.p, 'tel') + fld('催费责任人', 'e_o', c.o) + '</div>' +
+      '<div class="fgrid">' + fld('电能表号 / 资产编号', 'e_c', c.c) + fld('用户编号', 'e_u', c.u) + '</div>' +
+      '<div class="fgrid">' + fld('大屋 / 院子', 'e_h', c.h) + fld('地址（选完位置自动填）', 'e_a', c.a) + '</div>' +
       '<div class="field"><label>长期备注（表箱在哪儿、几楼、狗凶、有光伏、老人独居…）</label><textarea id="e_nt" style="min-height:58px;font-family:inherit;font-size:14px">' + esc(c.nt) + '</textarea></div>' +
       (isNew ? '' : '<div class="field"><label>表箱 / 房屋照片 <span style="float:right;color:#374151"><input type="checkbox" id="chkWm" style="width:auto;vertical-align:middle"' + (USE_WM ? ' checked' : '') + '> 拍照加工作水印</span></label><div class="phs" id="phBox"></div></div>') +
       '<div class="locpick" id="dLocPick"><div><span id="dCoord">' + (c.lat == null ? '📍 地图位置：还没选' : '📍 地图位置：已选好（' + c.lat.toFixed(5) + ', ' + c.lng.toFixed(5) + '）') + '</span><small>' + (c.lat == null ? '点这里直接去地图上选位置 ›' : '点这里去地图调整位置 ›') + '</small></div>' +
@@ -1077,26 +1078,30 @@
     if (!c) return null;
     const nm = val('e_n');
     if (!editId && !nm && !val('e_p') && !val('e_c') && !val('e_a')) { toast('至少填一下户名或电话'); return null; }
-    Object.assign(c, { n: nm, v: val('e_v'), p: val('e_p'), c: val('e_c'), u: val('e_u'), h: val('e_h'), a: val('e_a'), nt: val('e_nt') });
+    Object.assign(c, { n: nm, v: val('e_v'), o: val('e_o'), p: val('e_p'), c: val('e_c'), u: val('e_u'), h: val('e_h'), a: val('e_a'), nt: val('e_nt') });
     if (!editId) { S.cs.unshift(c); editId = c.id; editDraft = null; }
     rebuildIndex(); persist(); renderList(); M.draw();
     if (!keepOpen) { revokePh(); close('mDetail'); toast('已保存'); }
     return c;
   }
+  function showParsedPreview(res) {
+    parsed = res; const box = $('impPrev');
+    if (parsed && parsed.rows.length) {
+      box.innerHTML = '<table><tr><th>用户名称</th><th>台区名称</th><th>用户编号</th><th>电能表号</th><th>联系电话</th><th>责任人</th></tr>' +
+        parsed.rows.slice(0, 15).map(r => '<tr><td>' + esc(r.n || '—') + '</td><td>' + esc(r.v || '—') + '</td><td>' + esc(r.u || '—') + '</td><td>' + esc(r.c || '—') + '</td><td>' + esc(r.p || '—') + '</td><td>' + esc(r.o || '—') + '</td></tr>').join('') + '</table>';
+      box.style.display = 'block';
+    } else box.style.display = 'none';
+    toast('已认出 ' + (parsed ? parsed.rows.length : 0) + ' 户，点右下角「导入」即可', 2600);
+    return parsed;
+  }
   function doParse() {
-    const t = $('impText').value; if (!t.trim()) { toast('先把表粘进来'); return null; }
+    const t = $('impText').value; if (!t.trim()) { if (parsed && parsed.rows.length) return showParsedPreview(parsed); toast('先选 Excel/CSV 文件，或把表粘进来'); return null; }
     if (/<(kml|Placemark|gpx)\b/i.test(t.slice(0, 2000))) {
       toast('检测到这是奥维 KML/GPX 标注文件，已自动帮你转到奥维导入！', 3200);
       close('mImport'); kmlPts = C.parseAny(t); kmlRes = null; $('kmlFile').value = '';
       open('mKml'); doKmlPreview(true); return null;
     }
-    parsed = C.parseText(t); const box = $('impPrev');
-    if (parsed.rows.length) {
-      box.innerHTML = '<table><tr><th>户名</th><th>资产编号</th><th>用户编号</th><th>电话</th><th>大屋</th></tr>' +
-        parsed.rows.slice(0, 15).map(r => '<tr><td>' + esc(r.n || '—') + '</td><td>' + esc(r.c || '—') + '</td><td>' + esc(r.u || '—') + '</td><td>' + esc(r.p || '—') + '</td><td>' + esc(r.h || '—') + '</td></tr>').join('') + '</table>';
-      box.style.display = 'block';
-    } else box.style.display = 'none';
-    toast('认出 ' + parsed.rows.length + ' 户'); return parsed;
+    return showParsedPreview(C.parseText(t));
   }
   function doImport() {
     const p = (parsed && parsed.rows) ? parsed : doParse();
@@ -1108,7 +1113,7 @@
     for (const r of p.rows) {
       const hit = (r.c && byC.get(r.c)) || (!r.c && r.n && byNA.get(r.n + '\0' + (r.a || ''))) || null;
       if (hit) {
-        hit.n = r.n || hit.n; hit.u = r.u || hit.u; hit.p = r.p || hit.p; hit.h = r.h || hit.h; hit.a = r.a || hit.a;
+        hit.n = r.n || hit.n; hit.v = r.v || hit.v; hit.o = r.o || hit.o; hit.u = r.u || hit.u; hit.p = r.p || hit.p; hit.h = r.h || hit.h; hit.a = r.a || hit.a;
         if (r.c) { hit.c = r.c; byC.set(r.c, hit); } hit.d = 0; updated++;
       } else {
         const nc = norm(r); S.cs.push(nc); if (nc.c) byC.set(nc.c, nc); if (nc.n) byNA.set(nc.n + '\0' + nc.a, nc); added++;
@@ -1145,14 +1150,14 @@
     if ($('kmlClr') && $('kmlClr').checked) {
       S.cs = []; S.sel = null; $('kmlClr').checked = false;
       const fresh = C.matchPoints(kmlPts, [], { fromWgs: $('kmlSys').value === 'wgs', overwrite: true });
-      for (const a of fresh.adds) S.cs.push(norm({ n: a.n, c: a.c, u: a.u, p: a.p, h: a.h, a: a.a, v: a.v, nt: a.nt, lat: a.lat, lng: a.lng }));
+      for (const a of fresh.adds) S.cs.push(norm({ n: a.n, o: a.o, c: a.c, u: a.u, p: a.p, h: a.h, a: a.a, v: a.v, nt: a.nt, lat: a.lat, lng: a.lng }));
       rebuildIndex(); persist(); close('mKml'); S.filter = 'all'; syncChips(); renderList();
       const lls = S.cs.filter(c => c.lat != null).map(c => [c.lat, c.lng]);
       if (lls.length) M.fitBounds(lls); else M.draw();
       return toast('已清空旧数据并导入 ' + fresh.adds.length + ' 户正式数据！', 4000);
     }
     for (const u of res.updates) { const c = byId(u.id); if (c) { c.lat = u.lat; c.lng = u.lng; } }
-    for (const a of res.adds) S.cs.push(norm({ n: a.n, c: a.c, u: a.u, p: a.p, h: a.h, a: a.a, v: a.v, nt: a.nt, lat: a.lat, lng: a.lng }));
+    for (const a of res.adds) S.cs.push(norm({ n: a.n, o: a.o, c: a.c, u: a.u, p: a.p, h: a.h, a: a.a, v: a.v, nt: a.nt, lat: a.lat, lng: a.lng }));
     rebuildIndex(); persist(); close('mKml'); S.filter = 'all'; syncChips(); renderList();
     const lls = S.cs.filter(c => c.lat != null).map(c => [c.lat, c.lng]);
     if (lls.length) M.fitBounds(lls); else M.draw();
@@ -1560,6 +1565,18 @@
     $('impGoKml').onclick = () => { close('mImport'); kmlPts = kmlRes = null; $('kmlPrev').style.display = $('kmlHint').style.display = 'none'; $('kmlFile').value = ''; open('mKml'); };
     $('impFile').onchange = async e => {
       const f = e.target.files && e.target.files[0]; if (!f) return;
+      if (/\.xlsx$/i.test(f.name || '')) {
+        toast('正在解析 Excel（2700 户约需 1 秒）…', 3000);
+        try {
+          $('impText').value = '';
+          const res = await C.parseXlsx(await f.arrayBuffer());
+          showParsedPreview(res);
+        } catch (err) { toast((err && err.message) || 'Excel 解析失败', 4000); }
+        return;
+      }
+      if (/\.xls$/i.test(f.name || '')) {
+        return toast('这是老版 .xls，请用 WPS/Excel 另存为 .xlsx 或 .csv 再导入', 4200);
+      }
       if (/\.(kml|kmz|kmzm|ovkml|ovkmz|gpx)$/i.test(f.name || '')) {
         close('mImport');
         try {

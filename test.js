@@ -174,6 +174,44 @@ function ok(name, cond, extra) {
     a0.h === '富民路片区' && a0.a === '硫市镇古山村富民路92号' && a0.v === '古山村' && a0.nt === '屋顶有光伏',
     JSON.stringify(a0));
 
+  console.log('\n[11] 国网 6 列标准台账表（含催费责任人/台区名称/电能表号）精准解析');
+  const sgTxt = '催费责任人\t台区名称\t用户编号\t用户名称\t电能表号\t联系电话\n唐先良\t硫市街大唐组变\t4303918556052\t衡南县湘建泓泰环保有限公司\t433000100000032130648\t15673960007';
+  const sg = C.parseText(sgTxt);
+  const s0 = sg.rows[0] || {};
+  ok('国网6列表精准识别责任人/台区/户号/企业长户名/21位表号/电话',
+    sg.rows.length === 1 && s0.o === '唐先良' && s0.v === '硫市街大唐组变' && s0.u === '4303918556052' &&
+    s0.n === '衡南县湘建泓泰环保有限公司' && s0.c === '433000100000032130648' && s0.p === '15673960007',
+    JSON.stringify(s0));
+
+  console.log('\n[12] 原生零依赖 .xlsx（2700 行）直接解析与性能测试');
+  function makeZip(entries) {
+    const locals = [], centrals = []; let off = 0;
+    for (const [name, txt] of entries) {
+      const fn = Buffer.from(name), raw = Buffer.from(txt), comp = zlib.deflateRawSync(raw);
+      const lfh = Buffer.alloc(30); lfh.writeUInt32LE(0x04034b50, 0); lfh.writeUInt16LE(20, 4); lfh.writeUInt16LE(8, 8);
+      lfh.writeUInt32LE(comp.length, 18); lfh.writeUInt32LE(raw.length, 22); lfh.writeUInt16LE(fn.length, 26);
+      const cd = Buffer.alloc(46); cd.writeUInt32LE(0x02014b50, 0); cd.writeUInt16LE(20, 4); cd.writeUInt16LE(20, 6);
+      cd.writeUInt16LE(8, 10); cd.writeUInt32LE(comp.length, 20); cd.writeUInt32LE(raw.length, 24); cd.writeUInt16LE(fn.length, 28); cd.writeUInt32LE(off, 42);
+      locals.push(lfh, fn, comp); centrals.push(cd, fn); off += lfh.length + fn.length + comp.length;
+    }
+    const cdBuf = Buffer.concat(centrals), eocd = Buffer.alloc(22);
+    eocd.writeUInt32LE(0x06054b50, 0); eocd.writeUInt16LE(entries.length, 8); eocd.writeUInt16LE(entries.length, 10);
+    eocd.writeUInt32LE(cdBuf.length, 12); eocd.writeUInt32LE(off, 16);
+    return Buffer.concat([...locals, cdBuf, eocd]);
+  }
+  const ssXml = '<sst><si><t>催费责任人</t></si><si><t>台区名称</t></si><si><t>用户编号</t></si><si><t>用户名称</t></si><si><t>电能表号</t></si><si><t>联系电话</t></si><si><t>唐先良</t></si><si><t>硫市街大唐组变</t></si><si><t>衡南县湘建泓泰环保有限公司</t></si></sst>';
+  const xRows = ['<row r="1"><c r="A1" t="s"><v>0</v></c><c r="B1" t="s"><v>1</v></c><c r="C1" t="s"><v>2</v></c><c r="D1" t="s"><v>3</v></c><c r="E1" t="s"><v>4</v></c><c r="F1" t="s"><v>5</v></c></row>'];
+  for (let i = 0; i < 2700; i++) {
+    const r = i + 2;
+    xRows.push(`<row r="${r}"><c r="A${r}" t="s"><v>6</v></c><c r="B${r}" t="s"><v>7</v></c><c r="C${r}"><v>430391855${String(1000 + i)}</v></c><c r="D${r}" t="s"><v>8</v></c><c r="E${r}"><v>4330001000000321${String(10000 + i)}</v></c><c r="F${r}"><v>1567396${String(1000 + (i % 9000))}</v></c></row>`);
+  }
+  const shXml = '<worksheet><sheetData>' + xRows.join('') + '</sheetData></worksheet>';
+  const xlsxBuf = makeZip([['xl/sharedStrings.xml', ssXml], ['xl/worksheets/sheet1.xml', shXml]]);
+  const xt0 = Date.now();
+  const xRes = await C.parseXlsx(xlsxBuf.buffer.slice(xlsxBuf.byteOffset, xlsxBuf.byteOffset + xlsxBuf.byteLength));
+  const xMs = Date.now() - xt0;
+  ok('2700 行 .xlsx 原生直接解析成功（耗时 ' + xMs + 'ms）', xRes.rows.length === 2700 && xRes.rows[0].o === '唐先良' && xRes.rows[0].v === '硫市街大唐组变' && xRes.rows[0].n === '衡南县湘建泓泰环保有限公司' && xRes.rows[0].c.length === 21, xRes.rows.length + ' rows, ' + JSON.stringify(xRes.rows[0]));
+
   console.log('\n结果：' + pass + ' 通过，' + fail + ' 失败\n');
   process.exit(fail ? 1 : 0);
 })();

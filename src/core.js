@@ -41,19 +41,68 @@
   }
   const fmtDist = m => (m == null || !isFinite(m)) ? '' : (m < 1000 ? Math.round(m) + ' 米' : (m / 1000).toFixed(m < 10000 ? 2 : 1) + ' 公里');
 
-  /* 名单解析：按内容猜列 */
+  /* 名单解析：有表头按列精准映射（完美适配国网导出表），无表头按内容猜列 */
+  function splitRaw(ln, sep) {
+    if (sep === '\t') return ln.split('\t').map(s => s.trim());
+    if (sep === ',') {
+      const out = []; let cur = '', q = false;
+      for (let i = 0; i < ln.length; i++) {
+        const ch = ln[i];
+        if (ch === '"') { if (q && ln[i + 1] === '"') { cur += '"'; i++; } else q = !q; }
+        else if (ch === ',' && !q) { out.push(cur.trim()); cur = ''; }
+        else cur += ch;
+      }
+      out.push(cur.trim()); return out;
+    }
+    return ln.split(sep).map(s => s.trim());
+  }
   function splitLine(ln) {
     let tk = ln.split(/\t|\||,|;|，|；/).map(s => s.trim()).filter(Boolean);
     if (tk.length < 2) tk = ln.split(/\s{2,}/).map(s => s.trim()).filter(Boolean);
     if (tk.length < 2) tk = ln.split(/\s+/).map(s => s.trim()).filter(Boolean);
     return tk;
   }
+  function matchHeaderCols(cells) {
+    const map = {};
+    const rules = [
+      ['o', /^(催费责任人|责任人|台区经理|抄表员)$/],
+      ['v', /^(台区名称|台区|所属村|村组|文件夹)$/],
+      ['u', /^(用户编号|户号|客户编号)$/],
+      ['n', /^(用户名称|客户名称|户名|姓名)$/],
+      ['c', /^(电能表号|资产编号|表号|表计编号|电表编号)$/],
+      ['p', /^(联系电话|电话|手机|手机号|联系方式)$/],
+      ['h', /^(大屋|大屋\/院子|院子)$/],
+      ['a', /^(用电地址|地址|装表地址)$/],
+      ['nt', /^(备注|说明)$/]
+    ];
+    let hits = 0;
+    for (let i = 0; i < cells.length; i++) {
+      const h = cells[i].replace(/\s+/g, '');
+      for (let r = 0; r < rules.length; r++) {
+        if (rules[r][1].test(h) && map[rules[r][0]] == null) { map[rules[r][0]] = i; hits++; break; }
+      }
+    }
+    return hits >= 2 ? map : null;
+  }
   function parseText(txt) {
-    const lines = String(txt || '').split(/\r?\n/).map(l => l.trim()).filter(Boolean);
-    const rows = []; let headerSkipped = 0;
+    const lines = String(txt || '').replace(/^\ufeff/, '').split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+    const rows = []; let headerSkipped = 0, colMap = null, colSep = '\t';
     for (let idx = 0; idx < lines.length; idx++) {
       const ln = lines[idx];
-      if (idx < 3 && /(户名|资产编号|用户编号|客户名称|用电地址|姓名)/.test(ln) && ln.length < 80) { headerSkipped++; continue; }
+      if (!colMap && idx < 3) {
+        const sep = ln.includes('\t') ? '\t' : (ln.includes(',') ? ',' : (ln.includes('|') ? '|' : /\s+/));
+        const cells = splitRaw(ln, sep);
+        const m = matchHeaderCols(cells);
+        if (m) { colMap = m; colSep = sep; headerSkipped++; continue; }
+        if (/(户名|资产编号|用户编号|用户名称|客户名称|电能表号|用电地址|姓名|台区名称|催费责任人)/.test(ln) && ln.length < 100) { headerSkipped++; continue; }
+      }
+      if (colMap) {
+        const cells = splitRaw(ln, colSep);
+        const g = k => (colMap[k] != null && cells[colMap[k]] != null) ? cells[colMap[k]].trim() : '';
+        const row = { o: g('o'), v: g('v'), u: g('u'), n: g('n'), c: g('c'), p: g('p'), h: g('h'), a: g('a'), nt: g('nt'), raw: ln };
+        if (row.n || row.c || row.u) rows.push(row);
+        continue;
+      }
       const tk = splitLine(ln);
       if (!tk.length) continue;
       if (tk.length === 1) { if (/^[\u4e00-\u9fa5·]{2,8}$/.test(tk[0])) rows.push({ n: tk[0], raw: ln }); continue; }
@@ -111,8 +160,8 @@
     for (const c of (cs || [])) {
       if (c.lat == null || c.lng == null) continue;
       const w = gcj2wgs(c.lat, c.lng);
-      const desc = [c.c && '资产编号: ' + c.c, c.u && '用户编号: ' + c.u, c.p && '电话: ' + c.p,
-        c.v && '所属村: ' + c.v, c.h && '大屋: ' + c.h, c.a && '地址: ' + c.a, c.nt && '备注: ' + c.nt].filter(Boolean).join('\n');
+      const desc = [c.o && '催费责任人: ' + c.o, c.v && '台区名称: ' + c.v, c.u && '用户编号: ' + c.u, c.c && '电能表号: ' + c.c,
+        c.p && '电话: ' + c.p, c.h && '大屋: ' + c.h, c.a && '地址: ' + c.a, c.nt && '备注: ' + c.nt].filter(Boolean).join('\n');
       out.push('<Placemark><name>' + xmlEsc(c.n || '未命名') + '</name><description>' + xmlEsc(desc) +
         '</description><styleUrl>#s1</styleUrl><Point><coordinates>' + w[1].toFixed(6) + ',' + w[0].toFixed(6) + ',0</coordinates></Point></Placemark>');
     }
@@ -120,9 +169,9 @@
     return out.join('\n');
   }
   function toCsv(cs) {
-    const lines = ['资产编号,户名,用户编号,电话,大屋,地址,纬度,经度,备注'];
+    const lines = ['催费责任人,台区名称,用户编号,用户名称,电能表号,联系电话,大屋,地址,纬度,经度,备注'];
     for (const c of (cs || [])) {
-      lines.push([c.c, c.n, c.u, c.p, c.h, c.a, c.lat == null ? '' : c.lat, c.lng == null ? '' : c.lng, c.nt]
+      lines.push([c.o, c.v, c.u, c.n, c.c, c.p, c.h, c.a, c.lat == null ? '' : c.lat, c.lng == null ? '' : c.lng, c.nt]
         .map(v => { const s = String(v == null ? '' : v); return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; }).join(','));
     }
     return '\ufeff' + lines.join('\r\n');
@@ -135,16 +184,17 @@
     .replace(/[ \t]+/g, ' ').replace(/\s*\n\s*/g, '\n').trim();
 
   function parseDesc(desc) {
-    const res = { c: '', u: '', p: '', h: '', a: '', v: '', nt: '' }, rest = [];
+    const res = { o: '', c: '', u: '', p: '', h: '', a: '', v: '', nt: '' }, rest = [];
     const normTxt = String(desc || '')
-      .replace(/(?:^|[\s;；]+)(资产编号|表计编号|电能表编号|表号|用户编号|户号|联系电话|手机|电话|大屋\s*\/\s*院子|大屋|院子|用电地址|地址|所属村|文件夹|备注|说明)\s*[:：]/g, '\n$1:');
+      .replace(/(?:^|[\s;；]+)(催费责任人|责任人|资产编号|表计编号|电能表编号|电能表号|表号|用户编号|户号|联系电话|手机|电话|大屋\s*\/\s*院子|大屋|院子|用电地址|地址|台区名称|台区|所属村|文件夹|备注|说明)\s*[:：]/g, '\n$1:');
     const map = [
-      [/^(资产编号|表计编号|电能表编号|表号)$/, 'c'],
+      [/^(催费责任人|责任人)$/, 'o'],
+      [/^(资产编号|表计编号|电能表编号|电能表号|表号)$/, 'c'],
       [/^(用户编号|户号)$/, 'u'],
       [/^(联系电话|手机|电话)$/, 'p'],
       [/^(大屋\s*\/\s*院子|大屋|院子)$/, 'h'],
       [/^(用电地址|地址)$/, 'a'],
-      [/^(所属村|文件夹)$/, 'v'],
+      [/^(台区名称|台区|所属村|文件夹)$/, 'v'],
       [/^(备注|说明)$/, 'nt']
     ];
     for (const raw of normTxt.split(/\n+/)) {
@@ -209,30 +259,74 @@
   }
   const parseAny = t => /<gpx[\s>]/i.test(t) ? parseGpx(t) : parseKml(t);
 
-  async function unzipKmz(buf) {
+  async function unzipEntries(buf, matchFn) {
     const u8 = new Uint8Array(buf), dv = new DataView(buf); let eocd = -1;
     for (let i = u8.length - 22; i >= 0 && i > u8.length - 66000; i--) if (dv.getUint32(i, true) === 0x06054b50) { eocd = i; break; }
-    if (eocd < 0) throw new Error('不是有效的 KMZ');
-    let off = dv.getUint32(eocd + 16, true), entry = null;
+    if (eocd < 0) throw new Error('不是有效的压缩文件');
+    const out = {};
+    let off = dv.getUint32(eocd + 16, true);
     for (let k = 0, cnt = dv.getUint16(eocd + 10, true); k < cnt; k++) {
       if (dv.getUint32(off, true) !== 0x02014b50) break;
       const nlen = dv.getUint16(off + 28, true), elen = dv.getUint16(off + 30, true), clen = dv.getUint16(off + 32, true);
-      if (/\.kml$/i.test(dec.decode(u8.subarray(off + 46, off + 46 + nlen)))) {
-        entry = { method: dv.getUint16(off + 10, true), csize: dv.getUint32(off + 20, true), lho: dv.getUint32(off + 42, true) };
-        break;
+      const name = dec.decode(u8.subarray(off + 46, off + 46 + nlen));
+      if (matchFn(name)) {
+        const method = dv.getUint16(off + 10, true), csize = dv.getUint32(off + 20, true), lho = dv.getUint32(off + 42, true);
+        const st = lho + 30 + dv.getUint16(lho + 26, true) + dv.getUint16(lho + 28, true);
+        const data = u8.subarray(st, st + csize);
+        if (method === 0) out[name] = dec.decode(data);
+        else if (method === 8) {
+          if (typeof DecompressionStream === 'undefined') throw new Error('当前环境不支持解压，请另存为 CSV 后导入');
+          const plain = new Uint8Array(await new Response(new Blob([data]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer());
+          out[name] = dec.decode(plain);
+        }
       }
       off += 46 + nlen + elen + clen;
     }
-    if (!entry) throw new Error('KMZ 里没有 KML');
-    const st = entry.lho + 30 + dv.getUint16(entry.lho + 26, true) + dv.getUint16(entry.lho + 28, true);
-    const data = u8.subarray(st, st + entry.csize);
-    if (entry.method === 0) return dec.decode(data);
-    if (entry.method === 8) {
-      if (typeof DecompressionStream === 'undefined') throw new Error('这个浏览器不支持解压 KMZ，请在奥维里导出 KML');
-      const plain = new Uint8Array(await new Response(new Blob([data]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer());
-      return dec.decode(plain);
+    return out;
+  }
+  async function unzipKmz(buf) {
+    const files = await unzipEntries(buf, n => /\.kml$/i.test(n));
+    const k = Object.keys(files)[0];
+    if (!k) throw new Error('KMZ 里没有 KML');
+    return files[k];
+  }
+  async function parseXlsx(buf) {
+    const files = await unzipEntries(buf, n => /^xl\/(sharedStrings\.xml|worksheets\/sheet\d+\.xml)$/i.test(n));
+    const ssKey = Object.keys(files).find(n => /sharedStrings\.xml$/i.test(n));
+    const shKey = Object.keys(files).find(n => /sheet1\.xml$/i.test(n)) || Object.keys(files).find(n => /worksheets\/sheet\d+\.xml$/i.test(n));
+    if (!shKey) throw new Error('Excel 文件里没有找到工作表（请确认是 .xlsx 格式，老版 .xls 请先另存为 .xlsx 或 .csv）');
+    const sst = [];
+    if (ssKey) {
+      const siRe = /<si\b[^>]*>([\s\S]*?)<\/si>/gi; let m;
+      while ((m = siRe.exec(files[ssKey]))) {
+        let s = '', tRe = /<t\b[^>]*>([\s\S]*?)<\/t>/gi, tm;
+        while ((tm = tRe.exec(m[1]))) s += tm[1];
+        sst.push(decodeXml(s));
+      }
     }
-    throw new Error('不支持的压缩方式');
+    const colIdx = ref => { let n = 0; for (let i = 0; i < ref.length; i++) { const c = ref.charCodeAt(i); if (c >= 65 && c <= 90) n = n * 26 + (c - 64); else break; } return n - 1; };
+    const lines = [], rowRe = /<row\b[^>]*>([\s\S]*?)<\/row>/gi; let rm;
+    while ((rm = rowRe.exec(files[shKey]))) {
+      const cells = [], cRe = /<c\b([^>]*?)(?:\/>|>([\s\S]*?)<\/c>)/gi; let cm;
+      while ((cm = cRe.exec(rm[1]))) {
+        const attr = cm[1], body = cm[2] || '';
+        const rmRef = attr.match(/\br="([A-Z]+)\d+"/i);
+        const ci = rmRef ? colIdx(rmRef[1].toUpperCase()) : cells.length;
+        const tm = attr.match(/\bt="([^"]+)"/i), tp = tm ? tm[1] : '';
+        let val = '';
+        if (tp === 'inlineStr') {
+          const tRe = /<t\b[^>]*>([\s\S]*?)<\/t>/gi; let x;
+          while ((x = tRe.exec(body))) val += x[1];
+          val = decodeXml(val);
+        } else {
+          const vm = body.match(/<v[^>]*>([\s\S]*?)<\/v>/i);
+          if (vm) val = tp === 's' ? (sst[+vm[1]] || '') : decodeXml(vm[1]);
+        }
+        cells[ci] = val.replace(/[\r\n\t]+/g, ' ').trim();
+      }
+      if (cells.some(Boolean)) lines.push(Array.from(cells, x => x || '').join('\t'));
+    }
+    return parseText(lines.join('\n'));
   }
 
   function matchPoints(points, customers, opts) {
@@ -283,7 +377,7 @@
         }
       } else if (p.name || p.desc) {
         const f = parseDesc(p.desc);
-        adds.push({ n: (p.name || '').slice(0, 60) || '未命名标注', c: f.c, u: f.u, p: f.p, h: f.h, a: f.a, v: f.v || p.folder || '', nt: f.nt,
+        adds.push({ n: (p.name || '').slice(0, 60) || '未命名标注', o: f.o, c: f.c, u: f.u, p: f.p, h: f.h, a: f.a, v: f.v || p.folder || '', nt: f.nt,
           lat: +ll[0].toFixed(6), lng: +ll[1].toFixed(6), from: 'kml' });
       } else unmatched.push(p);
     }
@@ -291,7 +385,7 @@
   }
 
   return {
-    wgs2gcj, gcj2wgs, dist, fmtDist, parseText, deriveKey, seal, unseal, newSalt,
+    wgs2gcj, gcj2wgs, dist, fmtDist, parseText, parseXlsx, deriveKey, seal, unseal, newSalt,
     b64, ub64, toCsv, toKml, parseKml, parseGpx, parseAny, parseDesc, matchPoints, unzipKmz, ITER
   };
 });

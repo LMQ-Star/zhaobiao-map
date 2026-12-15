@@ -116,7 +116,7 @@ def main():
     # 7. 自动生成热更新 / 整包更新清单 dist/version.json（指向版本 tag 避免 CDN 旧缓存，SHA-256 100% 匹配）
     sha = lambda p: hashlib.sha256(open(p, 'rb').read()).hexdigest()
     repo = 'LMQ-Star/zhaobiao-map'
-    web_ver = '3.3'
+    web_ver = '3.4'
     ref = 'v' + web_ver
     mirrors = lambda f: ','.join([
         f'https://lmq-star.github.io/zhaobiao-map/dist/{f}',
@@ -127,7 +127,7 @@ def main():
         'webVer': web_ver,
         'apkCode': 7,
         'apkName': '1.5.3',
-        'notes': ['新增「🎬 演示模式」实时切换开关（入口在「更多 → 常用工具」第一项，空名单时用户页也有快捷按钮）', '开启演示模式瞬间加载 48 户硫市镇周边模拟数据（含公变紫方块、光伏黄点、恶犬提醒、高频故障修3次红圈预警、2户今日待办报修和历史维修账），方便随时给同事或领导展示全套功能', '演示模式与真实数据完全隔离，演示期间怎么改、怎么删、怎么标点都不会污染你的真实台账', '点顶部橙色条「切回正式」一秒还原你的真实数据'],
+        'notes': ['支持直接选 Excel (.xlsx) 文件导入，无需转 CSV、无需开电脑，2700 户实测不到 0.1 秒全部解析完成', '完美适配国网 6 列标准台账表头（催费责任人 / 台区名称 / 用户编号 / 用户名称 / 电能表号 / 联系电话），企业长户名、21 位电能表号全部精准归位', '自动按「台区名称」归类分组，新增「催费责任人」栏位并支持全字段检索，导入后在「待定位」里去到现场点一下就能定位标点'],
         'htmlUrl': mirrors('app.html'),
         'htmlSha256': sha(os.path.join(DIST, 'app.html')),
         'apkUrl': mirrors('app.apk'),

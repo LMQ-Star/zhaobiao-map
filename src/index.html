@@ -99,9 +99,9 @@
   <div class="dlg">
     <h3>导入用户名单</h3>
     <div class="body">
-      <div class="tip">把内网导出的表粘进来，或选 <b>CSV / TXT</b> 文件。如果要导奥维 <b>KML / KMZ</b> 标注点，直接点下方按钮：<button type="button" id="impGoKml" style="height:26px;font-size:12px;margin-left:4px;border-color:#93c5fd;color:#1d4ed8">切到奥维 KML 导入 ›</button></div>
-      <textarea id="impText" placeholder="例如：&#10;4301234567890	张建国	1002345678	13873700001"></textarea>
-      <div class="field"><input type="file" id="impFile" accept=".csv,.txt,.kml,.kmz,.ovkml,.gpx,text/plain" class="fraw"></div>
+      <div class="tip">直接选 <b>Excel (.xlsx)</b> / <b>CSV / TXT</b> 文件，或从 Excel 复制粘进来（完美识别 <b>催费责任人 / 台区名称 / 用户编号 / 用户名称 / 电能表号 / 联系电话</b>）。导奥维点：<button type="button" id="impGoKml" style="height:26px;font-size:12px;margin-left:4px;border-color:#93c5fd;color:#1d4ed8">切到奥维 KML 导入 ›</button></div>
+      <div class="field"><input type="file" id="impFile" accept=".xlsx,.csv,.txt,.kml,.kmz,.ovkml,.gpx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/plain" class="fraw"></div>
+      <textarea id="impText" placeholder="也可以直接从 Excel 复制粘进来，例如：&#10;催费责任人	台区名称	用户编号	用户名称	电能表号	联系电话&#10;唐先良	硫市街大唐组变	4303918556052	衡南县湘建泓泰环保有限公司	433000100000032130648	15673960007"></textarea>
       <div class="field rowchk"><input type="checkbox" id="impClr"><label for="impClr">导入前先清空当前示范/全部数据</label></div>
       <div id="impPrev" class="prev" style="display:none"></div>
     </div>
