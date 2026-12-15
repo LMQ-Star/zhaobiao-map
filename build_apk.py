@@ -116,7 +116,7 @@ def main():
     # 7. 自动生成热更新 / 整包更新清单 dist/version.json（指向版本 tag 避免 CDN 旧缓存，SHA-256 100% 匹配）
     sha = lambda p: hashlib.sha256(open(p, 'rb').read()).hexdigest()
     repo = 'LMQ-Star/zhaobiao-map'
-    web_ver = '3.5'
+    web_ver = '3.6'
     ref = 'v' + web_ver
     mirrors = lambda f: ','.join([
         f'https://lmq-star.github.io/zhaobiao-map/dist/{f}',
@@ -127,7 +127,7 @@ def main():
         'webVer': web_ver,
         'apkCode': 7,
         'apkName': '1.5.3',
-        'notes': ['智能合并保护旧坐标：导入 2700 户 Excel 时，自动按姓名匹配手机里已定位的奥维旧户，优先保留旧户坐标和已有资料，只把旧户缺失的台区、表号、户号、电话补全进去，不重复也不丢位置', '多人合标点（如「罗元明、罗元东」）自动拆成各自独立户并继承同一个精准坐标', '顺带支持多工作表 Excel 切换与按「催费责任人」筛选导入，防止误导全所数据'],
+        'notes': ['新增「清除定位（退回待定位）」功能：定位点错了不用删户！在个人资料弹窗的定位栏右侧点「清除定位」，只清掉坐标退回「待定位」，姓名/表号/电话/维修账全部保留', '「用户」页多选批量操作栏同步新增「清定位」按钮，勾选点错的户可一键批量退回「待定位」', '底部的删除按钮改名为「彻底删除这一户（连档案一起删）」，避免和清除定位搞混'],
         'htmlUrl': mirrors('app.html'),
         'htmlSha256': sha(os.path.join(DIST, 'app.html')),
         'apkUrl': mirrors('app.apk'),

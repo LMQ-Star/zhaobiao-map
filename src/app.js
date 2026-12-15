@@ -1036,12 +1036,25 @@
       '<div class="field"><label>长期备注（表箱在哪儿、几楼、狗凶、有光伏、老人独居…）</label><textarea id="e_nt" style="min-height:58px;font-family:inherit;font-size:14px">' + esc(c.nt) + '</textarea></div>' +
       (isNew ? '' : '<div class="field"><label>表箱 / 房屋照片 <span style="float:right;color:#374151"><input type="checkbox" id="chkWm" style="width:auto;vertical-align:middle"' + (USE_WM ? ' checked' : '') + '> 拍照加工作水印</span></label><div class="phs" id="phBox"></div></div>') +
       '<div class="locpick" id="dLocPick"><div><span id="dCoord">' + (c.lat == null ? '📍 地图位置：还没选' : '📍 地图位置：已选好（' + c.lat.toFixed(5) + ', ' + c.lng.toFixed(5) + '）') + '</span><small>' + (c.lat == null ? '点这里直接去地图上选位置 ›' : '点这里去地图调整位置 ›') + '</small></div>' +
-      (S.me ? '<button type="button" id="dUseMe" style="height:28px;font-size:12px;padding:0 8px;background:#fff;border-color:#93c5fd;color:#1d4ed8">用当前位置</button>' : '') + '</div>' +
-      (isNew ? '' : '<button type="button" id="dDel" class="btn-del">删除这一户</button>');
+      '<div style="display:flex;gap:4px;flex:none">' +
+      (S.me ? '<button type="button" id="dUseMe" style="height:28px;font-size:12px;padding:0 7px;background:#fff;border-color:#93c5fd;color:#1d4ed8">当前位置</button>' : '') +
+      (c.lat != null ? '<button type="button" id="dUnloc" style="height:28px;font-size:12px;padding:0 7px;background:#fffbeb;border-color:#fde68a;color:#b45309">清除定位</button>' : '') + '</div></div>' +
+      (isNew ? '' : '<button type="button" id="dDel" class="btn-del">彻底删除这一户（连档案一起删）</button>');
     $('dLocPick').onclick = e => {
-      if (e.target && e.target.id === 'dUseMe') return;
+      if (e.target && (e.target.id === 'dUseMe' || e.target.id === 'dUnloc')) return;
       const saved = saveDetail(true); if (!saved) return;
       revokePh(); close('mDetail'); bindFor(saved.id, null);
+    };
+    if ($('dUnloc')) $('dUnloc').onclick = e => {
+      e.stopPropagation();
+      if (!confirm('只清除「' + (c.n || '这一户') + '」的地图定位并退回「待定位」？（姓名、表号、电话、维修账都保留）')) return;
+      c.lat = null; c.lng = null;
+      if (S.popId === c.id) closePop();
+      rebuildIndex(); persist(); renderList(); M.draw();
+      $('dCoord').textContent = '📍 地图位置：还没选';
+      $('dLocate').textContent = '去地图选位置';
+      $('dUnloc').style.display = 'none';
+      toast('已清除定位，退回「待定位」列表');
     };
     if ($('dUseMe')) $('dUseMe').onclick = e => {
       e.stopPropagation();
@@ -1603,6 +1616,15 @@
       for (const c of S.cs) if (S.picked.has(c.id)) { c.td = 1; if (m.trim()) c.tdm = m.trim(); if (!c.tdt) c.tdt = t; }
       rebuildIndex(); persist(); setBatch(false); M.draw();
       toast('已批量加入今日待办');
+    };
+    $('bUnloc').onclick = () => {
+      if (!S.picked.size) return toast('请先勾选用户');
+      const n = S.picked.size;
+      if (!confirm('只清除已选 ' + n + ' 户的定位坐标，退回「待定位」？（户主档案全部保留）')) return;
+      for (const c of S.cs) if (S.picked.has(c.id)) { c.lat = null; c.lng = null; }
+      if (S.popId && S.picked.has(S.popId)) closePop();
+      rebuildIndex(); persist(); setBatch(false); M.draw();
+      toast('已把 ' + n + ' 户退回「待定位」');
     };
     $('bDel').onclick = () => {
       if (!S.picked.size) return toast('请先勾选要删除的用户');
