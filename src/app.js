@@ -1080,12 +1080,13 @@
       $('dqLog').onclick = () => { const saved = saveDetail(true); revokePh(); close('mDetail'); if (saved) openLog(saved.id, false); };
       $('chkWm').onchange = e => { USE_WM = !!e.target.checked; try { localStorage.setItem('metmap.wm', USE_WM ? '1' : '0'); } catch (er) {} };
       $('dDel').onclick = () => {
-        if (!confirm('确定删除「' + (c.n || '这一户') + '」？删掉后不可恢复。')) return;
+        if (!confirm('确定彻底删除「' + (c.n || '这一户') + '」？\n（如果只是点错位置，请点上面的「清除定位」退回待定位）')) return;
+        undoSnap = JSON.stringify(cleanCs());
         S.cs = S.cs.filter(x => x.id !== c.id);
         if (S.sel === c.id) S.sel = null;
         if (S.popId === c.id) closePop();
         rebuildIndex(); persist(); renderList(); M.draw(); revokePh(); close('mDetail');
-        toast('已删除');
+        toast('已删除（删错了可去「更多 → 撤销上次操作」找回）', 3600);
       };
     }
     open('mDetail'); if (!isNew) renderPhotos(id); else setTimeout(() => $('e_n') && $('e_n').focus(), 60);
@@ -1373,13 +1374,15 @@
     const secOn = hasApp && window.AndroidBridge.getSecure();
     const appInfo = (hasApp && window.AndroidBridge.getAppInfo) ? JSON.parse(window.AndroidBridge.getAppInfo() || '{}') : null;
     const mg = t => '<div class="mgrp">' + t + '</div>';
-    $('moreBody').innerHTML = '<div class="tip">共 <b>' + S.cs.length + '</b> 户，已定位 <b>' + doneCnt + '</b> 户，待定位 <b>' + (S.cs.length - doneCnt) + '</b> 户。</div>' +
+    const lastBak = (() => { try { return localStorage.getItem('metmap.bakAt') || ''; } catch (e) { return ''; } })();
+    $('moreBody').innerHTML = '<div class="tip">共 <b>' + S.cs.length + '</b> 户，已定位 <b>' + doneCnt + '</b> 户，待定位 <b>' + (S.cs.length - doneCnt) + '</b> 户。' +
+      (lastBak ? ('<br>上次加密备份：<b>' + esc(lastBak) + '</b>') : '<br><span style="color:#b45309">还没备份过，导完正式数据建议点下方「加密备份」存一份到微信收藏</span>') + '</div>' +
       mg('常用工具') + '<div class="mcard">' +
       mi('demoMode', '🎬 演示模式（实时切换）', S.demoMode ? '已开启 · 点此立刻切回你的真实数据' : '已关闭 · 点此加载48户模拟数据演示，不动真实数据') +
       mi('allLogs', '维修流水账汇总', '按时间看全部维修记录，支持导出 Excel/CSV') +
       mi('inkml', '从奥维导入标注（KML）', '把奥维里标好的点搬过来，自动分栏归村') +
       mi('impTbl', '导入用户名单（表格/CSV）', '把内网导出的表格批量导进来') +
-      (undoSnap ? mi('undo', '撤销上次导入', '回到导入之前') : '') +
+      (undoSnap ? mi('undo', '撤销上次导入/删除', '后悔药：回到上次导入或删除之前的样子') : '') +
       mi('weather', '查看今日天气', '硫市镇实时温度与出门作业提醒') +
       mi('cacheMap', '缓存当前区域卫星图（离线用）', '进山沟没信号也能看清这片屋顶') +
       (demoCnt ? mi('demo', '只清掉内置示例数据', demoCnt + ' 户假数据') : '') +
@@ -1457,6 +1460,8 @@
       }
       const box = await C.seal(key, { cs: cleanCs(), tile: S.tile, jtags: loadTags('metmap.jtags', DEF_JTAGS), ltags: loadTags('metmap.ltags', DEF_LTAGS) });
       download('找表地图_备份_' + stamp() + '.json', JSON.stringify({ app: 'metmap', v: 2, salt, box }), 'application/json');
+      try { localStorage.setItem('metmap.bakAt', nowParts().short); } catch (e) {}
+      renderMore();
       return toast('已加密备份。恢复到任何手机都要同一个密码', 3600);
     }
     if (act === 'csv') { if (confirm('CSV 是明文（含姓名、电话、地址）。\n确认导出？导完记得删掉。')) { download('台区用户_' + stamp() + '.csv', C.toCsv(S.cs), 'text/csv'); toast('已导出 CSV'); } return; }
@@ -1637,12 +1642,13 @@
     $('bDel').onclick = () => {
       if (!S.picked.size) return toast('请先勾选要删除的用户');
       const n = S.picked.size;
-      if (!confirm('确定批量删除已选的 ' + n + ' 户？删掉后不可恢复！')) return;
+      if (!confirm('确定批量删除已选的 ' + n + ' 户？\n（如果只是点错位置，请点「清定位」退回待定位）')) return;
+      undoSnap = JSON.stringify(cleanCs());
       S.cs = S.cs.filter(c => !S.picked.has(c.id));
       if (S.sel && S.picked.has(S.sel)) S.sel = null;
       if (S.popId && S.picked.has(S.popId)) closePop();
       rebuildIndex(); persist(); setBatch(false); M.draw();
-      toast('已批量删除 ' + n + ' 户');
+      toast('已批量删除 ' + n + ' 户（删错了可去「更多 → 撤销上次导入/删除」找回）', 3800);
     };
     $('btnAdd').onclick = () => openDetail(null, null);
     $('btnImport').onclick = () => { $('impPrev').style.display = $('impSheetWrap').style.display = $('impOwnerWrap').style.display = 'none'; $('impText').value = ''; $('impFile').value = ''; parsed = parsedAll = xlsxBuf = null; open('mImport'); };
