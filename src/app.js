@@ -674,21 +674,45 @@
         };
         return inp.click();
       }
-      close('mMore'); toast('正在检查更新…', 4000);
+      close('mMore');
+      $('updTitle').textContent = '正在检查更新…';
+      $('updBody').innerHTML = '<div class="tip">正在连接更新服务器，请稍等几秒…</div>';
+      $('updGo').style.display = 'none';
+      open('mUpd');
       window.__onUpd = raw => {
         try {
           const r = JSON.parse(raw);
-          if (r.error) return toast('检查失败：' + r.error, 3400);
-          if (r.apkCode && r.apkCode > (info.apkCode || 0) && r.apkUrl) {
-            if (confirm('发现新安装包 v' + (r.apkName || r.apkCode) + '\n' + (r.notes || '包含功能优化与修复') + '\n\n立即下载并安装？')) {
-              ab.doUpdate('apk', r.apkUrl, r.apkSha256 || '', r.webVer || r.apkName || '');
-            }
-          } else if (r.webVer && r.webVer !== info.webVer && r.htmlUrl) {
-            if (confirm('发现新版本 v' + r.webVer + '（免重装，几秒完成）\n' + (r.notes || '包含功能优化与修复') + '\n\n立即自动更新？')) {
-              ab.doUpdate('html', r.htmlUrl, r.htmlSha256 || r.sha256 || '', r.webVer);
-            }
-          } else toast('已经是最新版本（v' + (info.webVer || info.apkName || '1.3') + '）', 2400);
-        } catch (err) { toast('更新清单格式不对，请检查 version.json', 3400); }
+          if (r.error) {
+            $('updTitle').textContent = '没连上更新服务器';
+            $('updBody').innerHTML = '<div class="tip">网络有点慢或没信号，过一会儿再点一次就行。<br><small style="color:#6b7280">原因：' + esc(r.error) + '</small></div>';
+            return;
+          }
+          const lines = (Array.isArray(r.notes) ? r.notes : String(r.notes || '优化了使用体验，修了一些小问题').split(/\n|；|;/)).map(s => s.trim()).filter(Boolean);
+          const listHtml = '<div style="margin-top:8px;font-weight:600;color:#111">这次改了什么：</div><ul style="margin:6px 0 0;padding-left:18px;line-height:1.8">' +
+            lines.map(l => '<li>' + esc(l.replace(/^[•·\-]\s*/, '')) + '</li>').join('') + '</ul>';
+          const needApk = !!(r.apkCode && r.apkCode > (info.apkCode || 0) && r.apkUrl);
+          const needHtml = !needApk && !!(r.webVer && r.webVer !== info.webVer && r.htmlUrl);
+          if (needApk || needHtml) {
+            $('updTitle').textContent = '发现新版本 v' + (needApk ? (r.apkName || r.apkCode) : r.webVer);
+            $('updBody').innerHTML = '<div class="tip">当前版本：<b>v' + esc(info.webVer || info.apkName || '1.4') + '</b> → 最新版本：<b>v' +
+              esc(needApk ? (r.apkName || r.apkCode) : r.webVer) + '</b><br>' +
+              (needApk ? '需要下载新安装包覆盖安装，你的名单和照片都不会丢。' : '不用重新安装软件，点一下几秒就更新好，数据不会丢。') + '</div>' + listHtml;
+            const go = $('updGo');
+            go.textContent = needApk ? '下载并安装新版' : '立即更新';
+            go.style.display = 'block';
+            go.onclick = () => {
+              close('mUpd');
+              if (needApk) ab.doUpdate('apk', r.apkUrl, r.apkSha256 || '', r.webVer || r.apkName || '');
+              else ab.doUpdate('html', r.htmlUrl, r.htmlSha256 || r.sha256 || '', r.webVer);
+            };
+          } else {
+            $('updTitle').textContent = '已经是最新版啦';
+            $('updBody').innerHTML = '<div class="tip">你现在用的就是最新版 <b>v' + esc(info.webVer || info.apkName || '1.5') + '</b>，不用更新。</div>' + listHtml;
+          }
+        } catch (err) {
+          $('updTitle').textContent = '检查更新失败';
+          $('updBody').innerHTML = '<div class="tip">更新文件格式不太对，稍后再试。</div>';
+        }
       };
       return ab.checkUpdate(u);
     }
@@ -834,6 +858,7 @@
       if (c.lat != null) { S.sel = c.id; renderList(); M.flyTo(c.lat, c.lng, Math.max(M.getZoom(), 17), 350); setTimeout(() => openPop(c.id), 360); } else bindFor(c.id, null);
     };
     $('moreClose').onclick = () => close('mMore'); $('moreBody').onclick = onMoreClick;
+    $('updClose').onclick = () => close('mUpd');
     $('kmlCancel').onclick = () => close('mKml'); $('kmlPreview').onclick = () => doKmlPreview(false); $('kmlOk').onclick = applyKml;
     $('kmlFile').onchange = () => { kmlPts = kmlRes = null; doKmlPreview(true); };
     $('kmlSys').onchange = $('kmlOver').onchange = () => { kmlRes = null; if (kmlPts) doKmlPreview(true); };

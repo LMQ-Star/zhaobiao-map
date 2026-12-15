@@ -171,7 +171,7 @@ async function connectCDP(port) {
     ok('点击防截屏开关可切换开启', await cdp.ev(`window._sec === true`));
     await cdp.ev(`document.querySelector('[data-act="upd"]').click();`);
     await sleep(200);
-    ok('点击检查更新发现新版并触发热更新', await cdp.ev(`window._upd && window._upd.t === 'html' && window._upd.v === '1.3'`));
+    ok('更新弹窗展示中文更新说明并触发热更新', await cdp.ev(`mUpd.classList.contains('on') && updBody.textContent.includes('测试新版') && (updGo.click(), window._upd && window._upd.t === 'html' && window._upd.v === '1.3')`));
     await cdp.ev(`moreClose.click(); delete window.AndroidBridge;`);
 
     // 同大屋一键批量定位验证（示例数据「东冲」有 2 户未定位：陈小平、阳玉兰）

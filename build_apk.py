@@ -122,10 +122,15 @@ def main():
         f'https://raw.githubusercontent.com/{repo}/main/dist/{f}'
     ])
     ver = {
-        'webVer': '1.4',
+        'webVer': '1.5',
         'apkCode': 5,
         'apkName': '1.4',
-        'notes': '接入 GitHub 仓库多节点免梯子自动一键更新',
+        'notes': [
+            '地图放大缩小不再闪烁、不出现黑方块，看卫星图更顺滑',
+            '点「导航过去」直接打开高德地图 App 算路线，不用再点网页',
+            '密码锁和防截屏改成在「⋮ 更多」里自由开关，默认直接能用',
+            '新增「一键更新」中文更新说明页面，每次改了什么一目了然'
+        ],
         'htmlUrl': mirrors('app.html'),
         'htmlSha256': sha(os.path.join(DIST, 'app.html')),
         'apkUrl': mirrors('app.apk'),
