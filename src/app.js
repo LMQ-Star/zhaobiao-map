@@ -551,7 +551,7 @@
       '<button class="' + (tel ? 'p-call' : '') + '" onclick="MM.call(\'' + c.id + '\')">' + (tel ? '📞 电话' : '📞 填电话') + '</button>' +
       '<button onclick="MM.toggleJob(\'' + c.id + '\')">' + (c.td ? '✓修完结单' : '+待办') + '</button>' +
       '<button onclick="MM.logs(\'' + c.id + '\')">维修账' + (rep ? '(' + rep + ')' : '') + '</button>' +
-      '<button onclick="MM.edit(\'' + c.id + '\')">资料</button>' +
+      '<button onclick="MM.edit(\'' + c.id + '\')">✏️ 改资料</button>' +
       '<button onclick="MM.share(\'' + c.id + '\')">发同事</button><button onclick="MM.move(\'' + c.id + '\')">挪位</button></div>';
     pop.classList.add('on'); posPop();
   }
@@ -609,14 +609,17 @@
           '<button data-info="' + c.id + '">👤 资料</button>' +
           '<button class="jb-done" data-done="' + c.id + '">✓ 修完结单</button></div></div>';
       } else {
-        const tel = telOf(c);
-        html += '<div class="row' + (S.sel === c.id ? ' sel' : '') + '" data-id="' + c.id + '"><div style="min-width:0"><div class="nm">' +
-          esc(c.n || '(未命名)') + tags + '</div><div class="sub">' + esc([c.h, c.a].filter(Boolean).join(' · ') || '未填地址') +
-          '</div>' + (c.c ? '<div class="sub">' + esc(c.c) + '</div>' : '') + '</div><div class="right"><div class="rbtns">' +
-          '<button class="rbtn call' + (tel ? '' : ' empty') + '" data-call="' + c.id + '" title="' + (tel ? '拨打电话' : '补填电话') + '">📞</button>' +
-          '<button class="rbtn job' + (c.td ? ' on' : '') + '" data-job="' + c.id + '">' + (c.td ? '待办' : '+办') + '</button>' +
-          (c.lat != null ? '<button class="rbtn" data-go="' + c.id + '">导航</button>' : '<button class="rbtn todo" data-bind="' + c.id + '">定位</button>') +
-          '</div>' + (d ? '<div class="dist">' + d + '</div>' : '') + '</div></div>';
+        const tel = telOf(c), rep = (c.log || []).length;
+        html += '<div class="row' + (S.sel === c.id ? ' sel' : '') + '" data-id="' + c.id + '">' +
+          '<div class="row-top" data-info="' + c.id + '"><div style="min-width:0;flex:1"><div class="nm">' +
+          esc(c.n || '(未命名 · 点此改名)') + tags + '</div><div class="sub">' + esc([c.h, c.a].filter(Boolean).join(' · ') || '未填地址') +
+          '</div>' + (c.c ? '<div class="sub">' + esc(c.c) + '</div>' : '') + '</div>' + (d ? '<div class="dist">' + d + '</div>' : '') + '</div>' +
+          '<div class="row-acts">' +
+          (c.lat != null ? '<button class="rbtn nav" data-go="' + c.id + '">🧭 导航</button><button class="rbtn" data-jump="' + c.id + '">🗺️ 地图</button>' : '<button class="rbtn todo" data-bind="' + c.id + '">📍 选位置</button>') +
+          '<button class="rbtn call' + (tel ? '' : ' empty') + '" data-call="' + c.id + '">' + (tel ? '📞 电话' : '📞 填电话') + '</button>' +
+          '<button class="rbtn job' + (c.td ? ' on' : '') + '" data-job="' + c.id + '">' + (c.td ? '待办中' : '+待办') + '</button>' +
+          '<button class="rbtn" data-log="' + c.id + '">🛠️ 维修账' + (rep ? '(' + rep + ')' : '') + '</button>' +
+          '</div></div>';
       }
     }
     if (arr.length > LIST_CAP) html += '<div class="empty" style="padding:14px">还有 ' + (arr.length - LIST_CAP) + ' 户没显示。<br>用上面的搜索框缩小范围。</div>';
@@ -651,6 +654,19 @@
     renderList(); M.draw();
   }
   const closeBind = () => { S.bind = null; $('crosshair') && $('crosshair').classList.remove('on'); $('bindbar') && $('bindbar').classList.remove('on'); if ($('zoomctl')) $('zoomctl').style.display = 'flex'; };
+  async function fillAddrByLL(c, inpEl) {
+    if (!c || c.lat == null || c.a) return;
+    try {
+      const w = C.gcj2wgs(c.lat, c.lng);
+      const u = 'https://api.tianditu.gov.cn/geocoder?postStr=' + encodeURIComponent(JSON.stringify({ lon: +w[1].toFixed(6), lat: +w[0].toFixed(6), ver: 1 })) + '&type=geocode&tk=' + encodeURIComponent(TDT_TK);
+      const r = await fetch(u); if (!r.ok) return;
+      const j = await r.json(), fa = j && j.result && j.result.formatted_address;
+      if (!fa) return;
+      const clean = fa.replace(/^湖南省衡阳市/, '');
+      if (inpEl && !inpEl.value.trim()) inpEl.value = clean;
+      else if (!c.a) { c.a = clean; rebuildIndex(); persist(); renderList(); }
+    } catch (e) {}
+  }
   function onLongPress(ll) {
     if (S.bind) return;
     const c = S.sel ? byId(S.sel) : null;
@@ -664,6 +680,7 @@
     const p = S.bind.from || M.getCross();
     if (!p || !isFinite(p.lat) || !isFinite(p.lng)) return toast('地图还没准备好，稍等一下再点', 2800);
     c.lat = +p.lat.toFixed(6); c.lng = +p.lng.toFixed(6);
+    if (!c.a) fillAddrByLL(c, null);
     let extra = 0;
     if (withHouse && c.h) {
       const peers = S.cs.filter(x => x.h === c.h && x.lat == null && x.id !== c.id);
@@ -944,28 +961,37 @@
     const c = isNew ? norm(init || {}) : byId(id);
     if (!c) return;
     editId = isNew ? null : id; editDraft = isNew ? c : null;
-    $('dTitle').textContent = isNew ? '新建用户资料' : ((c.n || '用户') + ' · 个人资料');
+    $('dTitle').textContent = isNew ? '新建用户资料' : ((c.n || '未命名用户') + ' · 个人资料');
+    $('dLocate').textContent = c.lat == null ? '去地图选位置' : '在地图查看';
     const k = c._k || kindOf(c), rep = (c.log || []).length;
     const telNum = telOf(c);
     $('dBody').innerHTML = (k.warn ? '<div class="warnbar">⚠️ 安全提醒：' + esc(c.nt || c.n) + '</div>' : '') +
       (k.pv ? '<div class="pvbar">☀️ 光伏用户：作业前注意防反送电</div>' : '') +
       (isNew ? '' : '<div class="dquick"><button type="button" id="dqCall" class="' + (telNum ? 'dq-call' : '') + '">' + (telNum ? '📞 拨打电话' : '📞 补填电话') + '</button><button type="button" id="dqCam">📷 拍表箱照</button><button type="button" id="dqLog">🛠️ 维修账' + (rep ? '(' + rep + ')' : '') + '</button></div>') +
-      '<div class="fgrid">' + fld('户名', 'e_n', c.n) + fld('所属村（留空自动分）', 'e_v', c.v) + '</div>' +
+      '<div class="fgrid">' + fld('户名（必填）', 'e_n', c.n) + fld('所属村（留空自动分）', 'e_v', c.v) + '</div>' +
       '<div class="fgrid">' + fld('电话', 'e_p', c.p, 'tel') + fld('大屋 / 院子', 'e_h', c.h) + '</div>' +
       '<div class="fgrid">' + fld('资产编号', 'e_c', c.c) + fld('用户编号', 'e_u', c.u) + '</div>' +
-      fld('地址', 'e_a', c.a) +
+      fld('地址（选完位置会自动填）', 'e_a', c.a) +
       '<div class="field"><label>长期备注（表箱在哪儿、几楼、狗凶、有光伏、老人独居…）</label><textarea id="e_nt" style="min-height:58px;font-family:inherit;font-size:14px">' + esc(c.nt) + '</textarea></div>' +
       (isNew ? '' : '<div class="field"><label>表箱 / 房屋照片 <span style="float:right;color:#374151"><input type="checkbox" id="chkWm" style="width:auto;vertical-align:middle"' + (USE_WM ? ' checked' : '') + '> 拍照加工作水印</span></label><div class="phs" id="phBox"></div></div>') +
-      '<div class="tip" style="display:flex;align-items:center;justify-content:space-between;gap:6px"><span id="dCoord">坐标：' + (c.lat == null ? '还没定位（点「去这里」标点）' : c.lat.toFixed(6) + ', ' + c.lng.toFixed(6)) + '</span>' +
-      (S.me && c.lat == null ? '<button type="button" id="dUseMe" style="height:26px;font-size:12px;padding:0 8px">📍用我当前位置</button>' : '') + '</div>' +
+      '<div class="locpick" id="dLocPick"><div><span id="dCoord">' + (c.lat == null ? '📍 地图位置：还没选' : '📍 地图位置：已选好（' + c.lat.toFixed(5) + ', ' + c.lng.toFixed(5) + '）') + '</span><small>' + (c.lat == null ? '点这里直接去地图上选位置 ›' : '点这里去地图调整位置 ›') + '</small></div>' +
+      (S.me ? '<button type="button" id="dUseMe" style="height:28px;font-size:12px;padding:0 8px;background:#fff;border-color:#93c5fd;color:#1d4ed8">用当前位置</button>' : '') + '</div>' +
       (isNew ? '' : '<button type="button" id="dDel" class="btn-del">删除这一户</button>');
-    if ($('dUseMe')) $('dUseMe').onclick = () => {
+    $('dLocPick').onclick = e => {
+      if (e.target && e.target.id === 'dUseMe') return;
+      const saved = saveDetail(true); if (!saved) return;
+      revokePh(); close('mDetail'); bindFor(saved.id, null);
+    };
+    if ($('dUseMe')) $('dUseMe').onclick = e => {
+      e.stopPropagation();
       if (!S.me) return;
       c.lat = +S.me.lat.toFixed(6); c.lng = +S.me.lng.toFixed(6);
-      $('dCoord').textContent = '坐标：' + c.lat.toFixed(6) + ', ' + c.lng.toFixed(6);
-      $('dUseMe').style.display = 'none';
+      $('dCoord').textContent = '📍 地图位置：已选好（' + c.lat.toFixed(5) + ', ' + c.lng.toFixed(5) + '）';
+      $('dLocate').textContent = '在地图查看';
+      fillAddrByLL(c, $('e_a'));
       toast('已填入你当前站的位置');
     };
+    if (c.lat != null && !c.a) fillAddrByLL(c, $('e_a'));
     if (!isNew) {
       $('dqCall').onclick = () => {
         const cur = (val('e_p') || telNum || '').replace(/[^\d\-]/g, '');
@@ -1374,7 +1400,7 @@
       if (jeBtn) { e.stopPropagation(); return openJobModal(jeBtn.getAttribute('data-jedit'), true); }
       const lgBtn = e.target.closest && e.target.closest('button[data-log]');
       if (lgBtn) { e.stopPropagation(); return openLog(lgBtn.getAttribute('data-log'), false); }
-      const inBtn = e.target.closest && e.target.closest('button[data-info]');
+      const inBtn = e.target.closest && e.target.closest('[data-info]');
       if (inBtn) { e.stopPropagation(); return openDetail(inBtn.getAttribute('data-info')); }
       const callBtn = e.target.closest && e.target.closest('button[data-call]');
       if (callBtn) { e.stopPropagation(); return window.MM.call(callBtn.getAttribute('data-call')); }

@@ -117,20 +117,23 @@ button.wide{width:100%}
 .vsel{margin-left:auto;width:auto;max-width:142px;height:28px;padding:0 6px;font-size:12px;border-radius:8px;background:#f3f4f6;border:1px solid var(--line);color:#374151}
 .tab-jobs .vsel{display:none}
 .list{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:6px 10px 14px}
-.row{display:flex;gap:9px;align-items:center;padding:10px 11px;margin-bottom:6px;background:#fff;border:1px solid #eef0f2;border-radius:12px;cursor:pointer}
-.row:active{background:#f1f3f5}
+.row{display:flex;flex-direction:column;gap:6px;padding:10px 11px;margin-bottom:7px;background:#fff;border:1px solid #eef0f2;border-radius:12px}
 .row.sel{background:#eef4ff;border-color:#bfdbfe}
-.row .nm{font-weight:600;font-size:14.5px}
+.row-top{display:flex;align-items:flex-start;gap:8px;cursor:pointer}
+.row-top:active{opacity:.7}
+.row .nm{font-weight:600;font-size:15px}
 .row .sub{color:var(--tx2);font-size:12px;margin-top:2px;word-break:break-all}
-.row .right{margin-left:auto;text-align:right;flex:none;display:flex;flex-direction:column;align-items:flex-end;gap:4px}
-.row .rbtns{display:flex;gap:5px}
-.rbtn{height:28px;padding:0 10px;border-radius:8px;font-size:12px;font-weight:600;border:1px solid #bfdbfe;background:#eff6ff;color:#1d4ed8}
+.row-acts{display:flex;gap:5px;flex-wrap:wrap;padding-top:6px;border-top:1px solid #f3f4f6}
+.rbtn{height:28px;padding:0 9px;border-radius:8px;font-size:12px;font-weight:600;border:1px solid var(--line);background:#f8fafc;color:#374151}
+.rbtn.nav{border-color:#bfdbfe;background:#eff6ff;color:#1d4ed8}
 .rbtn.todo{border-color:#fde68a;background:#fffbeb;color:#b45309}
 .rbtn.done{border-color:#bbf7d0;background:#f0fdf4;color:#15803d}
-.rbtn.call{border-color:#a7f3d0;background:#ecfdf5;color:#047857;padding:0 7px}
+.rbtn.call{border-color:#a7f3d0;background:#ecfdf5;color:#047857}
 .rbtn.call.empty{border-color:var(--line);background:#f8fafc;color:#6b7280}
-.rbtn.job{border-color:#fed7aa;background:#fff7ed;color:#c2410c;padding:0 7px}
+.rbtn.job{border-color:#fed7aa;background:#fff7ed;color:#c2410c}
 .rbtn.job.on{background:#f97316;border-color:#f97316;color:#fff}
+.locpick{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:8px 0;padding:10px 11px;border-radius:10px;background:#eff6ff;border:1px solid #bfdbfe;color:#1e40af;font-size:13px;font-weight:600;cursor:pointer}
+.locpick small{display:block;font-weight:400;font-size:11.5px;color:#3b82f6;margin-top:2px}
 .btn-del{width:100%;margin-top:8px;border-color:#fecaca;background:#fef2f2;color:#dc2626;font-weight:600}
 .more-head{padding:14px 16px 10px;font-size:17px;font-weight:700;background:#fff;border-bottom:1px solid var(--line);flex:none}
 .more-scroll{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:10px 12px 18px}

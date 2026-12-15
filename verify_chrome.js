@@ -188,7 +188,21 @@ async function connectCDP(port) {
     await sleep(250);
     ok('同大屋一键批量定位（东冲 2 户一次定完）', houseRes.ok && houseRes.done.includes('9 / 12'), JSON.stringify(houseRes));
 
-    // 新建档案闭环：点新建→取消不留空户→新建填名后直接点「去这里」标点，名字不丢失→删掉测试户
+    // 个人资料弹窗：点列表户名直接打开改名 + 点定位栏直接进地图选点
+    const editFlow = await cdp.ev(`(() => {
+      tabUsers.click();
+      const row = Array.from(document.querySelectorAll('#list .row')).find(r => r.textContent.includes('张春生'));
+      if (!row) return { ok: false };
+      row.querySelector('.row-top').click();
+      const opened = mDetail.classList.contains('on') && document.getElementById('e_n').value === '张春生';
+      document.getElementById('dLocPick').click();
+      const picked = !mDetail.classList.contains('on') && crosshair.classList.contains('on');
+      btnBindCancel.click();
+      return { ok: opened && picked, opened, picked };
+    })()`);
+    ok('点列表户名直接打开资料改名，点定位栏直接进地图选点', editFlow.ok, JSON.stringify(editFlow));
+
+    // 新建档案闭环：点新建→取消不留空户→新建填名后直接点「去地图选位置」标点，名字不丢失→删掉测试户
     const newFlow = await cdp.ev(`(() => {
       tabUsers.click();
       const c0 = document.querySelectorAll('#list .row').length;
