@@ -1591,12 +1591,13 @@
     const arr = filtered(), allSel = arr.length > 0 && arr.every(c => S.picked.has(c.id));
     if ($('bAll')) $('bAll').textContent = allSel ? '全不选' : '全选(' + arr.length + ')';
     if ($('bCnt')) $('bCnt').textContent = '已选 ' + S.picked.size + ' 户';
-    const ls = $('list'); if (ls) ls.style.paddingBottom = (S.batch && S.tab === 'users') ? '68px' : '14px';
+    const ls = $('list'); if (ls) ls.style.paddingBottom = (S.batch && S.tab === 'users') ? '108px' : '14px';
   }
   function setBatch(on) {
     S.batch = !!on;
     if (!S.batch) S.picked.clear();
     syncBatchBar(); renderList();
+    if (S.batch) toast('已开启多选：点任意用户卡片勾选（可搜索不同人连续多选）', 2600);
   }
   function switchTab(tab) {
     if (S.batch && tab !== 'users') { S.batch = false; S.picked.clear(); }
@@ -1678,11 +1679,14 @@
         $('camPick').value = ''; $('camPick').dataset.for = ''; $('camPick').dataset.log = ''; $('camPick').dataset.box = gc.getAttribute('data-gcam');
         $('camPick').click(); return;
       }
-      const pkEl = e.target.closest && e.target.closest('[data-pick]');
-      if (pkEl) {
-        const pid = pkEl.getAttribute('data-pick');
-        if (S.picked.has(pid)) S.picked.delete(pid); else S.picked.add(pid);
-        syncBatchBar(); renderList(); return;
+      if (S.batch) {
+        const pr = e.target.closest && e.target.closest('.row[data-id]');
+        if (pr) {
+          const pid = pr.getAttribute('data-id');
+          if (S.picked.has(pid)) S.picked.delete(pid); else S.picked.add(pid);
+          syncBatchBar(); renderList();
+        }
+        return;
       }
       const inBtn = e.target.closest && e.target.closest('[data-info]');
       if (inBtn) { e.stopPropagation(); return openDetail(inBtn.getAttribute('data-info')); }
