@@ -116,7 +116,7 @@ def main():
     # 7. 自动生成热更新 / 整包更新清单 dist/version.json（指向版本 tag 避免 CDN 旧缓存，SHA-256 100% 匹配）
     sha = lambda p: hashlib.sha256(open(p, 'rb').read()).hexdigest()
     repo = 'LMQ-Star/zhaobiao-map'
-    web_ver = '2.3'
+    web_ver = '2.4'
     ref = 'v' + web_ver
     mirrors = lambda f: ','.join([
         f'https://lmq-star.github.io/zhaobiao-map/dist/{f}',
@@ -127,7 +127,7 @@ def main():
         'webVer': web_ver,
         'apkCode': 7,
         'apkName': '1.5.3',
-        'notes': ['导入奥维/KML标注时，自动把资产编号、用户编号、电话、大屋、地址、备注拆分填进对应栏，不再全堆在地址栏里', '自动识别奥维里的村/片区文件夹名称，直接归进「所属村」分组', '按地址自动分村支持识别「居委会/社区」，分组更准确'],
+        'notes': ['顶部重新排版：搜索框配固定「导入」「更多」按钮，下面4个状态筛选一屏装完，不用再左右划来划去', '把「影像/路网」「👁显隐」「定位/跟着我」「放大/缩小」全部移到地图右侧单手按钮列，大拇指一伸就点到', '列表每行右侧直接加「导航 / 定位」快捷按钮，搜到人点一下直接高德导航，不用多点一步', '点列表看地图时，抽屉太高会自动收低让出卫星图和气泡', '详情弹窗顶部新增一键「拨打电话 / 拍现场照 / 记维修」，字段改为两列紧凑排布', '「更多」菜单按常用/备份/设置分组，找功能更快'],
         'htmlUrl': mirrors('app.html'),
         'htmlSha256': sha(os.path.join(DIST, 'app.html')),
         'apkUrl': mirrors('app.apk'),

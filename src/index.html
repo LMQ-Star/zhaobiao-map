@@ -30,19 +30,18 @@
 
   <header class="top">
     <div class="searchrow">
-      <input id="q" type="search" placeholder="搜户名 / 编号 / 电话 / 大屋" autocomplete="off" spellcheck="false">
+      <div class="qwrap">
+        <input id="q" type="search" placeholder="搜户名 / 编号 / 电话 / 大屋" autocomplete="off" spellcheck="false">
+        <button id="btnClear" aria-label="清空搜索">✕</button>
+      </div>
+      <button id="btnImport" class="topbtn">导入</button>
+      <button id="btnMore" class="topbtn icon" aria-label="更多">⋮</button>
     </div>
-    <button id="btnClear">✕</button>
     <div class="chips">
       <button class="chip on" data-f="all">全部</button>
       <button class="chip" data-f="job" id="chipJob">待办</button>
       <button class="chip" data-f="todo">待定位</button>
       <button class="chip" data-f="done">已定位</button>
-      <span class="chipsplit"></span>
-      <button id="btnLayer" class="chip">卫星图</button>
-      <button id="btnLoc" class="chip">我在这</button>
-      <button id="btnImport" class="chip">导入</button>
-      <button id="btnMore" class="chip">⋮</button>
     </div>
     <div id="wbar" class="wbar"></div>
   </header>
@@ -50,7 +49,9 @@
   <div id="crosshair" class="crosshair"><i></i></div>
 
   <div class="zoomctl" id="zoomctl">
-    <button id="btnEye" aria-label="显隐图标" title="隐藏/显示地图图标">👁</button>
+    <button id="btnLayer" class="mbtn" title="切换卫星图/路网">影像</button>
+    <button id="btnEye" class="mbtn" aria-label="显隐图标" title="隐藏/显示地图图标">👁</button>
+    <button id="btnLoc" class="mbtn" title="定位/跟着我">定位</button>
     <button id="btnZoomIn" aria-label="放大">＋</button>
     <button id="btnZoomOut" aria-label="缩小">－</button>
   </div>

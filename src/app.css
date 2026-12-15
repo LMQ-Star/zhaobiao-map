@@ -10,9 +10,12 @@ html,body{margin:0;height:100%;height:100dvh;overflow:hidden;background:var(--bg
 .top{position:fixed;top:0;left:0;right:0;z-index:800;padding:calc(env(safe-area-inset-top) + 8px) 10px 8px;
   background:linear-gradient(#fff 62%,rgba(255,255,255,.86) 100%,rgba(255,255,255,0))}
 .searchrow{display:flex;gap:6px;align-items:center}
-#q{flex:1;height:42px;border:1px solid var(--line);background:#f0f2f4;border-radius:11px;padding:0 34px 0 12px;font-size:15px;outline:none;color:var(--tx)}
+.qwrap{position:relative;flex:1;min-width:0;display:flex}
+#q{width:100%;height:40px;border:1px solid var(--line);background:#f0f2f4;border-radius:11px;padding:0 32px 0 12px;font-size:15px;outline:none;color:var(--tx)}
 #q:focus{background:#fff;border-color:var(--accent)}
-#btnClear{position:absolute;right:16px;top:calc(env(safe-area-inset-top) + 8px);height:42px;width:34px;border:0;background:transparent;color:var(--tx2);font-size:16px;display:none}
+#btnClear{position:absolute;right:2px;top:0;height:40px;width:32px;border:0;background:transparent;color:var(--tx2);font-size:15px;display:none;padding:0}
+.topbtn{height:40px;padding:0 11px;border-radius:11px;font-size:13.5px;font-weight:600;background:#fff;border:1px solid var(--line);color:#1f2937}
+.topbtn.icon{width:38px;padding:0;font-size:18px}
 button{font-family:inherit;font-size:13.5px;border:1px solid var(--line);background:var(--card);color:var(--tx);
   height:34px;padding:0 11px;border-radius:9px;white-space:nowrap;flex:none;cursor:pointer}
 button:active{transform:scale(.97)}
@@ -21,11 +24,9 @@ button.ghost{background:transparent}
 button.big{height:48px;font-size:16px;border-radius:12px}
 button.wide{width:100%}
 
-.chips{display:flex;gap:6px;margin-top:7px;overflow-x:auto;scrollbar-width:none;align-items:center}
-.chips::-webkit-scrollbar{display:none}
-.chip{height:30px;padding:0 11px;border-radius:15px;font-size:12.5px;background:#fff;border:1px solid var(--line);color:#4b5563}
+.chips{display:flex;gap:6px;margin-top:6px;align-items:center}
+.chip{flex:1;height:30px;padding:0 6px;border-radius:15px;font-size:12.5px;background:#fff;border:1px solid var(--line);color:#4b5563;text-align:center}
 .chip.on{background:#111827;border-color:#111827;color:#fff;font-weight:600}
-.chipsplit{width:1px;height:18px;background:var(--line);flex:none;margin:0 2px}
 
 .pop{position:fixed;z-index:860;display:none;background:#fff;border-radius:13px;padding:11px 13px;
   box-shadow:0 6px 24px rgba(0,0,0,.22);border:1px solid var(--line);max-width:270px;min-width:200px;font-size:13.5px}
@@ -71,9 +72,11 @@ button.wide{width:100%}
 .bindbar{position:fixed;left:10px;right:10px;bottom:calc(var(--sheet-h) + 14px);z-index:950;display:none;gap:6px;align-items:center;flex-wrap:wrap;
   background:#fff;border:1px solid var(--line);border-radius:14px;padding:9px 10px;box-shadow:0 8px 26px rgba(0,0,0,.18)}
 .bindbar.on{display:flex}
-.zoomctl{position:fixed;right:10px;bottom:calc(var(--sheet-h) + 16px);z-index:850;display:flex;flex-direction:column;gap:6px}
-.zoomctl button{width:40px;height:40px;padding:0;border-radius:12px;font-size:20px;font-weight:600;line-height:1;box-shadow:0 3px 12px rgba(0,0,0,.18)}
-#btnEye{font-size:17px}
+.zoomctl{position:fixed;right:10px;bottom:calc(var(--sheet-h) + 12px);z-index:850;display:flex;flex-direction:column;gap:6px}
+.zoomctl button{width:42px;height:38px;padding:0;border-radius:11px;font-size:19px;font-weight:600;line-height:1;background:rgba(255,255,255,.95);box-shadow:0 3px 10px rgba(0,0,0,.18)}
+.zoomctl .mbtn{font-size:11.5px;font-weight:600;color:#1f2937}
+.zoomctl .mbtn.watch{background:#0d6efd;border-color:#0d6efd;color:#fff}
+#btnEye{font-size:16px}
 #btnEye.off{opacity:.55;text-decoration:line-through;background:#f3f4f6}
 .bindtxt{flex:1;font-size:13px;line-height:1.35;color:#374151;min-width:0}
 .bindtxt b{color:#111}
@@ -94,7 +97,14 @@ button.wide{width:100%}
 .row.sel{background:#eef4ff}
 .row .nm{font-weight:600;font-size:14.5px}
 .row .sub{color:var(--tx2);font-size:12px;margin-top:1px;word-break:break-all}
-.row .right{margin-left:auto;text-align:right;flex:none}
+.row .right{margin-left:auto;text-align:right;flex:none;display:flex;flex-direction:column;align-items:flex-end;gap:3px}
+.rbtn{height:28px;padding:0 10px;border-radius:8px;font-size:12px;font-weight:600;border:1px solid #bfdbfe;background:#eff6ff;color:#1d4ed8}
+.rbtn.todo{border-color:#fde68a;background:#fffbeb;color:#b45309}
+.fgrid{display:grid;grid-template-columns:1fr 1fr;gap:0 8px}
+.dquick{display:flex;gap:6px;margin:2px 0 8px}
+.dquick a,.dquick button{flex:1;height:34px;border-radius:9px;font-size:12.5px;font-weight:600;display:flex;align-items:center;justify-content:center;gap:3px;text-decoration:none;border:1px solid var(--line);background:#f8fafc;color:#1f2937}
+.dquick .dq-call{background:#ecfdf5;border-color:#a7f3d0;color:#047857}
+.mgrp{font-size:11.5px;font-weight:700;color:#6b7280;padding:10px 4px 4px;letter-spacing:.4px}
 .badge{display:inline-block;font-size:11px;padding:1px 6px;border-radius:6px;background:#f3f4f6;color:#4b5563}
 .badge.ok{background:#dcfce7;color:#15803d}
 .badge.no{background:#fef3c7;color:#92400e}

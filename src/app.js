@@ -463,7 +463,7 @@
   function buildTiles() {
     const defs = tileDefs(); if (!defs[S.tile]) S.tile = 'tdt';
     M.setSources(defs[S.tile]);
-    const b = $('btnLayer'); if (b) b.textContent = S.tile === 'vec' ? '天地图：路网' : '天地图：影像';
+    const b = $('btnLayer'); if (b) b.textContent = S.tile === 'vec' ? '路网' : '影像';
   }
   function cycleTile() {
     S.tile = S.tile === 'tdt' ? 'vec' : 'tdt'; S.tileSet = true; buildTiles(); persist();
@@ -537,7 +537,8 @@
       html += '<div class="row' + (S.sel === c.id ? ' sel' : '') + '" data-id="' + c.id + '"><div style="min-width:0"><div class="nm">' +
         esc(c.n || '(未命名)') + tags + '</div><div class="sub">' + esc([c.h, c.a].filter(Boolean).join(' · ') || '未填地址') +
         '</div>' + (c.c ? '<div class="sub">' + esc(c.c) + '</div>' : '') + '</div><div class="right">' +
-        (c.lat != null ? '<span class="badge ok">已定位</span>' : '<span class="badge no">待定位</span>') + (d ? '<div class="dist">' + d + '</div>' : '') + '</div></div>';
+        (c.lat != null ? '<button class="rbtn" data-go="' + c.id + '">导航</button>' : '<button class="rbtn todo" data-bind="' + c.id + '">定位</button>') +
+        (d ? '<div class="dist">' + d + '</div>' : '') + '</div></div>';
     }
     if (arr.length > LIST_CAP) html += '<div class="empty" style="padding:14px">还有 ' + (arr.length - LIST_CAP) + ' 户没显示。<br>用上面的搜索框缩小范围。</div>';
     $('list').innerHTML = html;
@@ -549,8 +550,11 @@
   }
   function onRowClick(id) {
     const c = byId(id); if (!c) return;
-    if (c.lat != null) { selectRow(id); M.flyTo(c.lat, c.lng, Math.max(M.getZoom(), 17), 350); setTimeout(() => openPop(id), 360); }
-    else bindFor(id, null);
+    if (c.lat != null) {
+      selectRow(id);
+      if (sheetH() > (window.innerHeight || 780) * 0.52) setSheet((window.innerHeight || 780) * 0.30);
+      M.flyTo(c.lat, c.lng, Math.max(M.getZoom(), 17), 350); setTimeout(() => openPop(id), 360);
+    } else bindFor(id, null);
   }
 
   /* ================= 绑定位置 & GPS ================= */
@@ -598,12 +602,12 @@
     // 已在「跟着我」实时雷达模式 → 点击关闭省电
     if (watchId != null) {
       navigator.geolocation.clearWatch(watchId); watchId = null;
-      if (b) { b.classList.remove('watch'); b.textContent = '我在这'; }
+      if (b) { b.classList.remove('watch'); b.textContent = '定位'; }
       return toast('已关闭实时跟随');
     }
     // 已定位过一次 → 点击开启「跟着我」实时雷达（身边 50 米置顶）
     if (S.me && navigator.geolocation.watchPosition) {
-      if (b) { b.classList.add('watch'); b.textContent = '跟着我●'; }
+      if (b) { b.classList.add('watch'); b.textContent = '跟随中'; }
       toast('已开启「跟着我」：走到谁家门口自动置顶提醒', 2600);
       watchId = navigator.geolocation.watchPosition(pos => {
         const g = C.wgs2gcj(pos.coords.latitude, pos.coords.longitude);
@@ -762,15 +766,23 @@
     editId = id; $('dTitle').textContent = c.n || '用户详情';
     const k = c._k || kindOf(c), rep = (c.log || []).length;
     const td = new Date(), pd = n => ('0' + n).slice(-2), todayStr = td.getFullYear() + '-' + pd(td.getMonth() + 1) + '-' + pd(td.getDate());
+    const telNum = (c.p || '').replace(/\D/g, '');
     $('dBody').innerHTML = (rep >= 3 ? '<div class="warnbar">🔴 重点关注：已维修 ' + rep + ' 次，建议重点排查！</div>' : (rep === 2 ? '<div class="pvbar">🟠 着重注意：已维修 2 次</div>' : '')) +
       (k.warn ? '<div class="warnbar">⚠️ 安全提醒：' + esc(c.nt || c.n) + '</div>' : '') +
       (k.pv ? '<div class="pvbar">☀️ 光伏用户：作业前注意防反送电</div>' : '') +
-      fld('户名', 'e_n', c.n) + fld('所属村 / 文件夹（留空自动按地址分）', 'e_v', c.v) + fld('电话', 'e_p', c.p, 'tel') + fld('资产编号', 'e_c', c.c) + fld('用户编号', 'e_u', c.u) + fld('大屋 / 院子', 'e_h', c.h) + fld('地址', 'e_a', c.a) +
-      '<div class="field"><label>备注（表箱在哪儿、几楼、狗凶、有光伏、老人独居…）</label><textarea id="e_nt" style="min-height:60px;font-family:inherit;font-size:14px">' + esc(c.nt) + '</textarea></div>' +
+      '<div class="dquick">' + (telNum ? '<a class="dq-call" href="tel:' + esc(telNum) + '">📞 拨打电话</a>' : '') +
+      '<button type="button" id="dqCam">📷 拍现场照</button><button type="button" id="dqLog">🛠️ 记维修</button></div>' +
+      '<div class="fgrid">' + fld('户名', 'e_n', c.n) + fld('所属村（留空自动分）', 'e_v', c.v) + '</div>' +
+      '<div class="fgrid">' + fld('电话', 'e_p', c.p, 'tel') + fld('大屋 / 院子', 'e_h', c.h) + '</div>' +
+      '<div class="fgrid">' + fld('资产编号', 'e_c', c.c) + fld('用户编号', 'e_u', c.u) + '</div>' +
+      fld('地址', 'e_a', c.a) +
+      '<div class="field"><label>备注（表箱在哪儿、几楼、狗凶、有光伏、老人独居…）</label><textarea id="e_nt" style="min-height:54px;font-family:inherit;font-size:14px">' + esc(c.nt) + '</textarea></div>' +
       '<div class="field"><label>照片 <span style="float:right;color:#374151"><input type="checkbox" id="chkWm" style="width:auto;vertical-align:middle"' + (USE_WM ? ' checked' : '') + '> 拍照加工作水印</span></label><div class="phs" id="phBox"></div></div>' +
       '<div class="field"><label>维修流水账（默认今天，点日期可改）</label><div class="logbox" id="logBox"></div>' +
       '<div class="logadd"><input type="date" id="logDate" value="' + todayStr + '"><input type="text" id="logInp" placeholder="如：换了63A空开、紧固表尾线"><button id="logAdd" class="ghost">记一笔</button></div></div>' +
       '<div class="tip">坐标：' + (c.lat == null ? '还没定位（点「去这里」开始标）' : c.lat.toFixed(6) + ', ' + c.lng.toFixed(6)) + '</div>';
+    $('dqCam').onclick = () => { $('camPick').value = ''; $('camPick').dataset.for = id; $('camPick').dataset.log = ''; $('camPick').click(); };
+    $('dqLog').onclick = () => { const el = $('logInp'); if (el) { el.scrollIntoView({ behavior: 'smooth', block: 'center' }); el.focus(); } };
     $('chkWm').onchange = e => { USE_WM = !!e.target.checked; try { localStorage.setItem('metmap.wm', USE_WM ? '1' : '0'); } catch (er) {} };
     $('logAdd').onclick = () => {
       const m = val('logInp'); if (!m) return;
@@ -980,22 +992,27 @@
     const hasApp = !!(window.AndroidBridge && window.AndroidBridge.setSecure);
     const secOn = hasApp && window.AndroidBridge.getSecure();
     const appInfo = (hasApp && window.AndroidBridge.getAppInfo) ? JSON.parse(window.AndroidBridge.getAppInfo() || '{}') : null;
+    const mg = t => '<div class="mgrp">' + t + '</div>';
     $('moreBody').innerHTML = '<div class="tip">共 <b>' + S.cs.length + '</b> 户，已定位 <b>' + doneCnt + '</b> 户，待定位 <b>' + (S.cs.length - doneCnt) + '</b> 户。</div>' +
+      mg('常用工具') +
+      mi('inkml', '从奥维导入标注（KML）', '把奥维里标好的点搬过来，自动分栏归村') +
+      (undoSnap ? mi('undo', '撤销上次导入', '回到导入之前') : '') +
+      mi('weather', '查看今日天气', '硫市镇实时温度与出门作业提醒') +
+      mi('cacheMap', '缓存当前区域卫星图（离线用）', '进山沟没信号也能看清这片屋顶') +
+      (demoCnt ? mi('demo', '清掉示例数据', demoCnt + ' 户假数据') : '') +
+      mg('备份与导出') +
+      mi('bak', '加密备份', '密文，不含照片') + mi('rst', '恢复备份', '会替换当前全部数据') +
+      mi('kml', '导出 KML（给奥维用）', '只有已定位的点') + mi('csv', '导出 CSV（明文，慎用）', '能拿 Excel 打开') +
+      mg('软件与安全') +
+      (appInfo ? mi('upd', '一键更新', '当前 v' + (appInfo.webVer || appInfo.apkName || '1.3') + (appInfo.updUrl ? ' · 点此在线检查新版' : ' · 选新版找表地图.html 秒更')) : '') +
       mi('pinToggle', '密码锁保护', S.key ? '已开启（点此关闭）' : '已关闭（点此开启加密锁屏）') +
       (S.key ? mi('lock', '立即上锁', '手机借别人前点一下') + mi('pin', '改密码', '改完记得重新备份') : '') +
       (hasApp ? mi('secure', '防截屏保护', secOn ? '已开启（禁止截屏/录屏）' : '已关闭（允许截屏）') : '') +
-      (appInfo ? mi('upd', '一键更新', '当前 v' + (appInfo.webVer || appInfo.apkName || '1.3') + (appInfo.updUrl ? ' · 点此在线检查新版' : ' · 选新版找表地图.html 秒更')) : '') +
+      mi('autonext', '绑完自动挑下一个待定位', S.autoNext ? '已开' : '已关') +
+      mi('tdt', '天地图影像 key', '已内置默认 key，点此可更换') +
       (appInfo ? mi('updUrl', '设置在线更新网址', appInfo.updUrl ? appInfo.updUrl.slice(0, 32) + (appInfo.updUrl.length > 32 ? '…' : '') : '可选：配好网址后免选文件直接联网更') : '') +
       (appInfo && appInfo.hot ? mi('updReset', '恢复内置版本', '回到安装包自带版本') : '') +
-      mi('autonext', '绑完自动挑下一个待定位', S.autoNext ? '已开' : '已关') +
-      mi('weather', '查看今日天气', '硫市镇实时温度与出门作业提醒') +
-      mi('cacheMap', '缓存当前区域卫星图（离线用）', '进山沟没信号也能看清这片屋顶') +
       mi('clrCache', '清理离线卫星图缓存', '释放手机存储空间') +
-      mi('bak', '加密备份', '密文，不含照片') + mi('rst', '恢复备份', '会替换当前全部数据') +
-      mi('inkml', '从奥维导入标注（KML）', '把奥维里标好的点搬过来') + (undoSnap ? mi('undo', '撤销上次导入', '回到导入之前') : '') +
-      mi('kml', '导出 KML（给奥维用）', '只有已定位的点') + mi('csv', '导出 CSV（明文，慎用）', '能拿 Excel 打开') +
-      (demoCnt ? mi('demo', '清掉示例数据', demoCnt + ' 户假数据') : '') +
-      mi('tdt', '天地图影像 key', '已内置默认 key，点此可更换') +
       mi('clr', '清空全部数据', '不可撤销') +
       '<div class="tip" style="margin-top:12px">数据只存在你这台手机本地，不上传任何服务器。</div>';
     open('mMore');
@@ -1141,7 +1158,14 @@
       if (arr.length === 1) onRowClick(arr[0].id); else if (arr.length > 1) setSheet((window.innerHeight || 780) * 0.8); else toast('没找到这个人'); q.blur();
     };
     $('btnClear').onclick = () => { q.value = ''; S.q = ''; $('btnClear').style.display = 'none'; renderList(); q.focus(); };
-    $('list').onclick = e => { if (e.target && e.target.id === 'demoClear') return clearDemo(); const row = e.target.closest && e.target.closest('.row'); if (row) onRowClick(row.getAttribute('data-id')); };
+    $('list').onclick = e => {
+      if (e.target && e.target.id === 'demoClear') return clearDemo();
+      const goBtn = e.target.closest && e.target.closest('button[data-go]');
+      if (goBtn) { e.stopPropagation(); return window.MM.go(goBtn.getAttribute('data-go')); }
+      const bdBtn = e.target.closest && e.target.closest('button[data-bind]');
+      if (bdBtn) { e.stopPropagation(); return bindFor(bdBtn.getAttribute('data-bind'), null); }
+      const row = e.target.closest && e.target.closest('.row'); if (row) onRowClick(row.getAttribute('data-id'));
+    };
     document.querySelectorAll('.chip[data-f]').forEach(b => b.onclick = () => { S.filter = b.getAttribute('data-f'); syncChips(); persist(); renderList(); });
     $('btnLayer').onclick = cycleTile; $('btnLoc').onclick = locateMe; $('btnMore').onclick = openMore;
     $('btnImport').onclick = () => { $('impPrev').style.display = 'none'; $('impText').value = ''; parsed = null; open('mImport'); };
