@@ -176,9 +176,10 @@ async function connectCDP(port) {
 
     // 同大屋一键批量定位验证（示例数据「东冲」有 2 户未定位：陈小平、阳玉兰）
     const houseRes = await cdp.ev(`(() => {
+      tabUsers.click();
       const row = Array.from(document.querySelectorAll('#list .row')).find(r => r.textContent.includes('陈小平'));
       if (!row) return { ok: false };
-      row.click();
+      row.querySelector('button[data-bind]').click();
       const vis = getComputedStyle(btnBindHouse).display !== 'none';
       const txt = btnBindHouse.textContent;
       btnBindHouse.click();
@@ -187,12 +188,40 @@ async function connectCDP(port) {
     await sleep(250);
     ok('同大屋一键批量定位（东冲 2 户一次定完）', houseRes.ok && houseRes.done.includes('9 / 12'), JSON.stringify(houseRes));
 
+    // 新建档案闭环：点新建→取消不留空户→新建填名后直接点「去这里」标点，名字不丢失→删掉测试户
+    const newFlow = await cdp.ev(`(() => {
+      tabUsers.click();
+      const c0 = document.querySelectorAll('#list .row').length;
+      btnAdd.click(); dClose.click();
+      const noGhost = document.querySelectorAll('#list .row').length === c0;
+      btnAdd.click();
+      document.getElementById('e_n').value = '赵六新户';
+      document.getElementById('e_p').value = '13900001234';
+      dLocate.click();
+      const kept = bindtxt.textContent.includes('赵六新户') && crosshair.classList.contains('on');
+      btnBindOk.click();
+      return { noGhost, kept };
+    })()`);
+    await sleep(300);
+    ok('新建档案取消不留空户，填名后直接点去这里名字不丢失', newFlow.noGhost && newFlow.kept && await cdp.ev(`pop.textContent.includes('赵六新户')`), JSON.stringify(newFlow));
+    await cdp.ev(`(() => { const r = Array.from(document.querySelectorAll('#list .row')).find(x => x.textContent.includes('赵六新户')); if (r) { MM.edit(r.getAttribute('data-id')); dDel.click(); } })()`);
+    await sleep(150);
+
     // 完整报修闭环：加待办填问题 → 待办页看问题/改问题 → 修完结单自动记入独立维修流水账 → 个人资料与维修账彻底分离
     await cdp.ev(`MM.toggleJob(${JSON.stringify(todoId)})`);
     await sleep(100);
     ok('加入待办弹出报修问题填写框', await cdp.ev(`mJob.classList.contains('on') && !!document.getElementById('jNote') && !!jTags.querySelector('.qtag-add') && !!jTags.querySelector('.qtag-x')`));
     await cdp.ev(`(() => { const _p = window.prompt; window.prompt = () => '农排抽水'; jTags.querySelector('.qtag-add').click(); window.prompt = _p; })()`);
-    ok('报修快捷标签支持自定义新增并删除', await cdp.ev(`jTags.textContent.includes('农排抽水') && (jTags.querySelector('.qtag-x').click(), !jTags.textContent.includes('跳闸合不上'))`));
+    ok('报修快捷标签支持自定义新增并需确认才删除', await cdp.ev(`(() => {
+      const added = jTags.textContent.includes('农排抽水');
+      const _c = window.confirm;
+      window.confirm = () => false; jTags.querySelector('.qtag-x').click();
+      const keptOnCancel = jTags.textContent.includes('跳闸合不上');
+      window.confirm = () => true; jTags.querySelector('.qtag-x').click();
+      const delOnOk = !jTags.textContent.includes('跳闸合不上');
+      window.confirm = _c;
+      return added && keptOnCancel && delOnOk;
+    })()`));
     await cdp.ev(`jNote.value='总开关合不上'; jOk.click();`);
     await sleep(120);
     ok('加入待办后底部角标与待办卡片显示报修问题与电话按钮', await cdp.ev(`tabJobBadge.textContent === '1' && (tabJobs.click(), list.innerHTML.includes('总开关合不上') && list.innerHTML.includes('改问题') && list.innerHTML.includes('修完结单') && !!list.querySelector('button[data-call]'))`));

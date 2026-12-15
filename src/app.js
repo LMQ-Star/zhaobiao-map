@@ -9,7 +9,7 @@
 
   const S = { cs: [], tile: 'tdt', tileSet: false, sel: null, q: '', me: null, bind: null, key: null, salt: null, filter: 'all', village: '', hidePins: false, autoNext: true, locked: true, setupMode: false, popId: null, tab: 'map' };
   let idMap = new Map(), houses = [], doneCnt = 0, demoCnt = 0, jobCnt = 0, M = null, DB = null, watchId = null;
-  let fbTimer = 0, pTimer = 0, fails = 0, lockUntil = 0, editId = null, logId = null, logFinishMode = false, jobEditId = null, parsed = null, kmlPts = null, kmlRes = null, undoSnap = null, phUrls = [], tileUrls = [];
+  let fbTimer = 0, pTimer = 0, fails = 0, lockUntil = 0, editId = null, editDraft = null, logId = null, logFinishMode = false, jobEditId = null, parsed = null, kmlPts = null, kmlRes = null, undoSnap = null, phUrls = [], tileUrls = [];
   const DEF_TDT = '68dcb13a157b4056724672180b8b21ea';
   const DEF_JTAGS = ['跳闸合不上', '家里停电', '表箱故障', '电压偏低', '换表/装表', '进户线隐患'];
   const DEF_LTAGS = ['换63A空开', '紧固表尾线', '更换电能表', '处理进户线', '已恢复供电'];
@@ -30,7 +30,11 @@
       '<button type="button" class="qtag-add" data-add="1">＋ 加标签</button>';
     box.onclick = e => {
       const del = e.target.closest && e.target.closest('[data-del]');
-      if (del) { arr.splice(+del.getAttribute('data-del'), 1); saveTags(storeKey, arr); return renderTags(boxId, storeKey, defArr, inpId); }
+      if (del) {
+        const idx = +del.getAttribute('data-del');
+        if (!confirm('确定删除常用标签「' + arr[idx] + '」吗？')) return;
+        arr.splice(idx, 1); saveTags(storeKey, arr); return renderTags(boxId, storeKey, defArr, inpId);
+      }
       if (e.target.closest && e.target.closest('[data-add]')) {
         const nv = prompt('输入新的常用标签（如：农排抽水、换漏保、树障清理）：');
         if (nv && nv.trim()) { const s = nv.trim().slice(0, 18); if (!arr.includes(s)) { arr.push(s); saveTags(storeKey, arr); } renderTags(boxId, storeKey, defArr, inpId); }
@@ -112,6 +116,14 @@
       if (S.village && !vMap.has(S.village)) S.village = '';
       sv.innerHTML = '<option value="">全部村(' + S.cs.length + ')</option>' +
         vs.map(([k, n]) => '<option value="' + esc(k) + '"' + (S.village === k ? ' selected' : '') + '>' + esc(k) + '(' + n + ')</option>').join('');
+    }
+    const vb = $('vbar');
+    if (vb) {
+      if (S.village) {
+        vb.innerHTML = '<span>当前只看：<b>' + esc(S.village) + '</b>（' + (vMap.get(S.village) || 0) + ' 户）</span><button id="vbarClr">看全部村</button>';
+        vb.classList.add('on');
+        $('vbarClr').onclick = () => { S.village = ''; if ($('selVillage')) $('selVillage').value = ''; rebuildIndex(); renderList(); M && M.draw(); };
+      } else vb.classList.remove('on');
     }
     houses = [];
     g.forEach((arr, h) => {
@@ -571,7 +583,7 @@
     $('listTitle').textContent = S.q ? '搜索结果' : (S.filter === 'job' ? '今日待办' : S.filter === 'todo' ? '待定位' : (S.filter === 'done' ? '已定位' : '我的用户'));
     $('listCount').textContent = S.q ? (arr.length + ' 户') : (S.filter === 'job' ? (jobCnt + ' 户待修') : (doneCnt + ' / ' + total + ' 户已定位' + (demoCnt ? '（含示例）' : '')));
     if (!arr.length) {
-      $('list').innerHTML = '<div class="empty">' + (S.filter === 'job' ? '今天还没有待办报修。<br>搜到用户后点「+待办」就能串成路线。' : (total ? '没有符合的用户。<br>换个关键字，或点上面的「全部」。' : '还没有数据。<br>点「导入」把内网导出的表贴进来。')) + '</div>';
+      $('list').innerHTML = '<div class="empty">' + (S.q ? ('没找到「' + esc(S.q) + '」<br><button class="primary" id="emptyAdd" style="margin-top:10px">＋ 立即新建「' + esc(S.q) + '」档案</button>') : (S.filter === 'job' ? '今天还没有待办报修。<br>搜到用户后点「+待办」就能串成路线。' : (total ? '没有符合的用户。<br>换个关键字，或点上面的「全部」。' : '还没有数据。<br>点「＋新建」手工录入，或点「导入」批量导表。'))) + '</div>';
       return;
     }
     let html = demoCnt ? '<div class="demobar"><span>这是<b>示例数据</b>（衡南县硫市镇，人名虚构、位置示意）</span><button id="demoClear">一键清掉</button></div>' : '';
@@ -602,6 +614,7 @@
           esc(c.n || '(未命名)') + tags + '</div><div class="sub">' + esc([c.h, c.a].filter(Boolean).join(' · ') || '未填地址') +
           '</div>' + (c.c ? '<div class="sub">' + esc(c.c) + '</div>' : '') + '</div><div class="right"><div class="rbtns">' +
           '<button class="rbtn call' + (tel ? '' : ' empty') + '" data-call="' + c.id + '" title="' + (tel ? '拨打电话' : '补填电话') + '">📞</button>' +
+          '<button class="rbtn job' + (c.td ? ' on' : '') + '" data-job="' + c.id + '">' + (c.td ? '待办' : '+办') + '</button>' +
           (c.lat != null ? '<button class="rbtn" data-go="' + c.id + '">导航</button>' : '<button class="rbtn todo" data-bind="' + c.id + '">定位</button>') +
           '</div>' + (d ? '<div class="dist">' + d + '</div>' : '') + '</div></div>';
       }
@@ -619,7 +632,7 @@
     if (c.lat != null) {
       selectRow(id); switchTab('map');
       M.flyTo(c.lat, c.lng, Math.max(M.getZoom(), 17), 350); setTimeout(() => openPop(id), 360);
-    } else bindFor(id, null);
+    } else openDetail(id);
   }
 
   /* ================= 绑定位置 & GPS ================= */
@@ -638,7 +651,13 @@
     renderList(); M.draw();
   }
   const closeBind = () => { S.bind = null; $('crosshair') && $('crosshair').classList.remove('on'); $('bindbar') && $('bindbar').classList.remove('on'); if ($('zoomctl')) $('zoomctl').style.display = 'flex'; };
-  function onLongPress(ll) { if (S.bind) return; const c = S.sel ? byId(S.sel) : null; if (!c) return toast('先在列表里点一个用户，再长按地图'); bindFor(c.id, ll); }
+  function onLongPress(ll) {
+    if (S.bind) return;
+    const c = S.sel ? byId(S.sel) : null;
+    if (c && c.lat == null) return bindFor(c.id, ll);
+    openDetail(null, { lat: +ll.lat.toFixed(6), lng: +ll.lng.toFixed(6) });
+    toast('已拾取长按位置，填完户名点保存即可落点', 2600);
+  }
   function confirmBind(withHouse) {
     if (!S.bind) return;
     const c = byId(S.bind.id); if (!c) return closeBind();
@@ -872,7 +891,34 @@
     renderTags('lTags', 'metmap.ltags', DEF_LTAGS, 'logInp');
     open('mLog'); renderLogs(c);
   }
+  function openAllLogs() {
+    const rows = [];
+    for (const c of S.cs) for (const x of (c.log || [])) rows.push({ c, t: x.t || '', m: x.m || '' });
+    rows.sort((a, b) => (b.t || '').localeCompare(a.t || ''));
+    const uCnt = new Set(rows.map(r => r.c.id)).size;
+    logId = null; logFinishMode = false;
+    $('lTitle').textContent = '维修账汇总（共 ' + rows.length + ' 条）';
+    $('lSave').textContent = '导出维修账 CSV';
+    $('lDoneOnly').style.display = 'none';
+    $('lBody').innerHTML = '<div class="tip">累计记录 <b>' + rows.length + '</b> 次维修，涉及 <b>' + uCnt + '</b> 户。点任意一条可进入该户维修账补拍照或修改。</div>' +
+      (rows.length ? '<div class="logbox">' + rows.slice(0, 120).map(r =>
+        '<div class="logrow" style="cursor:pointer" data-olog="' + r.c.id + '"><b>' + esc(r.t) + '</b><b style="color:#111">' + esc(r.c.n || '未命名') + '</b><span>' + esc(r.m) + '</span></div>'
+      ).join('') + '</div>' : '<div class="empty">还没有维修记录。<br>修完一户点「修完结单」或「维修账」记一笔，这里就会自动汇总。</div>');
+    $('lBody').onclick = e => {
+      const it = e.target.closest && e.target.closest('[data-olog]');
+      if (it) openLog(it.getAttribute('data-olog'), false);
+    };
+    open('mLog');
+  }
   function saveLogEntry() {
+    if (!logId) {
+      const lines = ['日期时间,户名,所属村,大屋,电话,资产编号,故障与处理总结'];
+      const escCsv = v => { const s = String(v == null ? '' : v); return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
+      for (const c of S.cs) for (const x of (c.log || [])) lines.push([x.t, c.n, c._v, c.h, c.p, c.c, x.m].map(escCsv).join(','));
+      if (lines.length <= 1) return toast('还没有维修记录可导出');
+      download('维修流水账汇总_' + stamp() + '.csv', '\ufeff' + lines.join('\r\n'), 'text/csv');
+      return toast('已导出 ' + (lines.length - 1) + ' 条维修记录（CSV）', 2600);
+    }
     const c = byId(logId); if (!c) return;
     const m = val('logInp');
     if (!m) { toast('请先写一下这次修了什么'); $('logInp').focus(); return; }
@@ -892,45 +938,63 @@
       toast('已记入维修流水账，可点 📷 补拍现场照');
     }
   }
-  function openDetail(id) {
-    const c = byId(id); if (!c) return;
-    editId = id; $('dTitle').textContent = (c.n || '新建用户') + ' · 个人资料';
+  function openDetail(id, init) {
+    const isNew = !id;
+    const c = isNew ? norm(init || {}) : byId(id);
+    if (!c) return;
+    editId = isNew ? null : id; editDraft = isNew ? c : null;
+    $('dTitle').textContent = isNew ? '新建用户资料' : ((c.n || '用户') + ' · 个人资料');
     const k = c._k || kindOf(c), rep = (c.log || []).length;
     const telNum = telOf(c);
     $('dBody').innerHTML = (k.warn ? '<div class="warnbar">⚠️ 安全提醒：' + esc(c.nt || c.n) + '</div>' : '') +
       (k.pv ? '<div class="pvbar">☀️ 光伏用户：作业前注意防反送电</div>' : '') +
-      '<div class="dquick"><button type="button" id="dqCall" class="' + (telNum ? 'dq-call' : '') + '">' + (telNum ? '📞 拨打电话' : '📞 补填电话') + '</button>' +
-      '<button type="button" id="dqCam">📷 拍表箱照</button><button type="button" id="dqLog">🛠️ 维修账' + (rep ? '(' + rep + ')' : '') + '</button></div>' +
+      (isNew ? '' : '<div class="dquick"><button type="button" id="dqCall" class="' + (telNum ? 'dq-call' : '') + '">' + (telNum ? '📞 拨打电话' : '📞 补填电话') + '</button><button type="button" id="dqCam">📷 拍表箱照</button><button type="button" id="dqLog">🛠️ 维修账' + (rep ? '(' + rep + ')' : '') + '</button></div>') +
       '<div class="fgrid">' + fld('户名', 'e_n', c.n) + fld('所属村（留空自动分）', 'e_v', c.v) + '</div>' +
       '<div class="fgrid">' + fld('电话', 'e_p', c.p, 'tel') + fld('大屋 / 院子', 'e_h', c.h) + '</div>' +
       '<div class="fgrid">' + fld('资产编号', 'e_c', c.c) + fld('用户编号', 'e_u', c.u) + '</div>' +
       fld('地址', 'e_a', c.a) +
       '<div class="field"><label>长期备注（表箱在哪儿、几楼、狗凶、有光伏、老人独居…）</label><textarea id="e_nt" style="min-height:58px;font-family:inherit;font-size:14px">' + esc(c.nt) + '</textarea></div>' +
-      '<div class="field"><label>表箱 / 房屋照片 <span style="float:right;color:#374151"><input type="checkbox" id="chkWm" style="width:auto;vertical-align:middle"' + (USE_WM ? ' checked' : '') + '> 拍照加工作水印</span></label><div class="phs" id="phBox"></div></div>' +
-      '<div class="tip">坐标：' + (c.lat == null ? '还没定位（点「去这里」开始标）' : c.lat.toFixed(6) + ', ' + c.lng.toFixed(6)) + '</div>' +
-      '<button type="button" id="dDel" class="btn-del">删除这一户</button>';
-    $('dDel').onclick = () => {
-      if (!confirm('确定删除「' + (c.n || '这一户') + '」？删掉后不可恢复。')) return;
-      S.cs = S.cs.filter(x => x.id !== c.id);
-      if (S.sel === c.id) S.sel = null;
-      if (S.popId === c.id) closePop();
-      rebuildIndex(); persist(); renderList(); M.draw(); revokePh(); close('mDetail');
-      toast('已删除');
+      (isNew ? '' : '<div class="field"><label>表箱 / 房屋照片 <span style="float:right;color:#374151"><input type="checkbox" id="chkWm" style="width:auto;vertical-align:middle"' + (USE_WM ? ' checked' : '') + '> 拍照加工作水印</span></label><div class="phs" id="phBox"></div></div>') +
+      '<div class="tip" style="display:flex;align-items:center;justify-content:space-between;gap:6px"><span id="dCoord">坐标：' + (c.lat == null ? '还没定位（点「去这里」标点）' : c.lat.toFixed(6) + ', ' + c.lng.toFixed(6)) + '</span>' +
+      (S.me && c.lat == null ? '<button type="button" id="dUseMe" style="height:26px;font-size:12px;padding:0 8px">📍用我当前位置</button>' : '') + '</div>' +
+      (isNew ? '' : '<button type="button" id="dDel" class="btn-del">删除这一户</button>');
+    if ($('dUseMe')) $('dUseMe').onclick = () => {
+      if (!S.me) return;
+      c.lat = +S.me.lat.toFixed(6); c.lng = +S.me.lng.toFixed(6);
+      $('dCoord').textContent = '坐标：' + c.lat.toFixed(6) + ', ' + c.lng.toFixed(6);
+      $('dUseMe').style.display = 'none';
+      toast('已填入你当前站的位置');
     };
-    $('dqCall').onclick = () => {
-      const cur = (val('e_p') || telNum || '').replace(/[^\d\-]/g, '');
-      if (cur.replace(/\D/g, '').length >= 7) { location.href = 'tel:' + cur; return; }
-      const inp = $('e_p'); if (inp) { inp.focus(); toast('请直接输入电话号码后点保存'); }
-    };
-    $('dqCam').onclick = () => { $('camPick').value = ''; $('camPick').dataset.for = id; $('camPick').dataset.log = ''; $('camPick').click(); };
-    $('dqLog').onclick = () => { revokePh(); close('mDetail'); openLog(id, false); };
-    $('chkWm').onchange = e => { USE_WM = !!e.target.checked; try { localStorage.setItem('metmap.wm', USE_WM ? '1' : '0'); } catch (er) {} };
-    open('mDetail'); renderPhotos(id);
+    if (!isNew) {
+      $('dqCall').onclick = () => {
+        const cur = (val('e_p') || telNum || '').replace(/[^\d\-]/g, '');
+        if (cur.replace(/\D/g, '').length >= 7) { location.href = 'tel:' + cur; return; }
+        const inp = $('e_p'); if (inp) { inp.focus(); toast('请直接输入电话号码后点保存'); }
+      };
+      $('dqCam').onclick = () => { $('camPick').value = ''; $('camPick').dataset.for = id; $('camPick').dataset.log = ''; $('camPick').click(); };
+      $('dqLog').onclick = () => { const saved = saveDetail(true); revokePh(); close('mDetail'); if (saved) openLog(saved.id, false); };
+      $('chkWm').onchange = e => { USE_WM = !!e.target.checked; try { localStorage.setItem('metmap.wm', USE_WM ? '1' : '0'); } catch (er) {} };
+      $('dDel').onclick = () => {
+        if (!confirm('确定删除「' + (c.n || '这一户') + '」？删掉后不可恢复。')) return;
+        S.cs = S.cs.filter(x => x.id !== c.id);
+        if (S.sel === c.id) S.sel = null;
+        if (S.popId === c.id) closePop();
+        rebuildIndex(); persist(); renderList(); M.draw(); revokePh(); close('mDetail');
+        toast('已删除');
+      };
+    }
+    open('mDetail'); if (!isNew) renderPhotos(id); else setTimeout(() => $('e_n') && $('e_n').focus(), 60);
   }
-  function saveDetail() {
-    const c = byId(editId); if (!c) return;
-    Object.assign(c, { n: val('e_n'), v: val('e_v'), p: val('e_p'), c: val('e_c'), u: val('e_u'), h: val('e_h'), a: val('e_a'), nt: val('e_nt') });
-    rebuildIndex(); persist(); renderList(); M.draw(); revokePh(); close('mDetail'); toast('已保存');
+  function saveDetail(keepOpen) {
+    let c = editId ? byId(editId) : editDraft;
+    if (!c) return null;
+    const nm = val('e_n');
+    if (!editId && !nm && !val('e_p') && !val('e_c') && !val('e_a')) { toast('至少填一下户名或电话'); return null; }
+    Object.assign(c, { n: nm, v: val('e_v'), p: val('e_p'), c: val('e_c'), u: val('e_u'), h: val('e_h'), a: val('e_a'), nt: val('e_nt') });
+    if (!editId) { S.cs.unshift(c); editId = c.id; editDraft = null; }
+    rebuildIndex(); persist(); renderList(); M.draw();
+    if (!keepOpen) { revokePh(); close('mDetail'); toast('已保存'); }
+    return c;
   }
   function doParse() {
     const t = $('impText').value; if (!t.trim()) { toast('先把表粘进来'); return null; }
@@ -1128,6 +1192,7 @@
     const mg = t => '<div class="mgrp">' + t + '</div>';
     $('moreBody').innerHTML = '<div class="tip">共 <b>' + S.cs.length + '</b> 户，已定位 <b>' + doneCnt + '</b> 户，待定位 <b>' + (S.cs.length - doneCnt) + '</b> 户。</div>' +
       mg('常用工具') + '<div class="mcard">' +
+      mi('allLogs', '维修流水账汇总', '按时间看全部维修记录，支持导出 Excel/CSV') +
       mi('inkml', '从奥维导入标注（KML）', '把奥维里标好的点搬过来，自动分栏归村') +
       mi('impTbl', '导入用户名单（表格/CSV）', '把内网导出的表格批量导进来') +
       (undoSnap ? mi('undo', '撤销上次导入', '回到导入之前') : '') +
@@ -1155,6 +1220,7 @@
     const it = e.target.closest && e.target.closest('.menu-item'); if (!it) return;
     const act = it.getAttribute('data-act');
     if (act === 'lock') return lockNow();
+    if (act === 'allLogs') return openAllLogs();
     if (act === 'impTbl') { $('impPrev').style.display = 'none'; $('impText').value = ''; parsed = null; return open('mImport'); }
     if (act === 'secure') {
       if (!window.AndroidBridge || !window.AndroidBridge.setSecure) return;
@@ -1203,7 +1269,7 @@
         if (!/^\d{6,16}$/.test(pw)) return toast('要 6~16 位数字');
         salt = C.newSalt(); key = await C.deriveKey(pw, salt);
       }
-      const box = await C.seal(key, { cs: cleanCs(), tile: S.tile });
+      const box = await C.seal(key, { cs: cleanCs(), tile: S.tile, jtags: loadTags('metmap.jtags', DEF_JTAGS), ltags: loadTags('metmap.ltags', DEF_LTAGS) });
       download('找表地图_备份_' + stamp() + '.json', JSON.stringify({ app: 'metmap', v: 2, salt, box }), 'application/json');
       return toast('已加密备份。恢复到任何手机都要同一个密码', 3600);
     }
@@ -1228,6 +1294,8 @@
           const data = await C.unseal(await C.deriveKey(prompt('输入这份备份的密码') || '', d.salt), d.box);
           if (!data || !Array.isArray(data.cs)) throw 0;
           if (!confirm('恢复会替换当前的 ' + S.cs.length + ' 户，继续？')) return;
+          if (Array.isArray(data.jtags)) saveTags('metmap.jtags', data.jtags);
+          if (Array.isArray(data.ltags)) saveTags('metmap.ltags', data.ltags);
           S.cs = data.cs.map(norm); S.sel = null; rebuildIndex(); persist(); renderMore(); renderList(); M.draw(); toast('恢复了 ' + S.cs.length + ' 户');
         } catch (err) { toast('恢复失败：密码不对或文件不对', 3200); }
       };
@@ -1284,6 +1352,7 @@
     $('btnClear').onclick = () => { q.value = ''; S.q = ''; $('btnClear').style.display = 'none'; renderList(); q.focus(); };
     $('list').onclick = e => {
       if (e.target && e.target.id === 'demoClear') return clearDemo();
+      if (e.target && e.target.id === 'emptyAdd') return openDetail(null, { n: S.q });
       const dnBtn = e.target.closest && e.target.closest('button[data-done]');
       if (dnBtn) { e.stopPropagation(); return openLog(dnBtn.getAttribute('data-done'), true); }
       const jeBtn = e.target.closest && e.target.closest('[data-jedit]');
@@ -1294,6 +1363,8 @@
       if (inBtn) { e.stopPropagation(); return openDetail(inBtn.getAttribute('data-info')); }
       const callBtn = e.target.closest && e.target.closest('button[data-call]');
       if (callBtn) { e.stopPropagation(); return window.MM.call(callBtn.getAttribute('data-call')); }
+      const jobBtn = e.target.closest && e.target.closest('button[data-job]');
+      if (jobBtn) { e.stopPropagation(); return window.MM.toggleJob(jobBtn.getAttribute('data-job')); }
       const goBtn = e.target.closest && e.target.closest('button[data-go]');
       if (goBtn) { e.stopPropagation(); return window.MM.go(goBtn.getAttribute('data-go')); }
       const bdBtn = e.target.closest && e.target.closest('button[data-bind]');
@@ -1309,9 +1380,7 @@
       syncChips(); persist(); renderList();
     });
     $('btnLayer').onclick = cycleTile; $('btnLoc').onclick = locateMe;
-    $('btnAdd').onclick = () => {
-      const nc = norm({ n: '' }); S.cs.unshift(nc); rebuildIndex(); persist(); openDetail(nc.id);
-    };
+    $('btnAdd').onclick = () => openDetail(null, null);
     $('btnImport').onclick = () => { $('impPrev').style.display = 'none'; $('impText').value = ''; parsed = null; open('mImport'); };
     $('impCancel').onclick = () => close('mImport'); $('impParse').onclick = doParse; $('impOk').onclick = doImport;
     $('impFile').onchange = e => { const f = e.target.files && e.target.files[0]; if (f) f.text().then(t => { $('impText').value = t; doParse(); }); };
@@ -1323,7 +1392,7 @@
       if (S.hidePins) closePop();
       M && M.draw(); toast(S.hidePins ? '已隐藏地图图标，方便看清卫星图' : '已恢复显示全部图标', 1800);
     };
-    $('selVillage').onchange = () => { S.village = $('selVillage').value; renderList(); M && M.draw(); };
+    $('selVillage').onchange = () => { S.village = $('selVillage').value; rebuildIndex(); renderList(); M && M.draw(); };
     $('btnUseMe').onclick = () => {
       if (!S.me || !S.bind) return;
       S.bind.from = { lat: S.me.lat, lng: S.me.lng }; M.setView(S.me.lat, S.me.lng, Math.max(M.getZoom(), 18));
@@ -1331,7 +1400,7 @@
       $('bindtxt').innerHTML = '给 <b>' + esc(c ? (c.n || '这一户') : '这一户') + '</b> 定位置<br><em>就用你现在站的地方（约 ' + Math.round(S.me.acc || 10) + ' 米误差）</em>';
       toast('已取当前位置，确认没问题就点「就这里」');
     };
-    $('dSave').onclick = saveDetail; $('dClose').onclick = () => { revokePh(); close('mDetail'); };
+    $('dSave').onclick = () => saveDetail(false); $('dClose').onclick = () => { editDraft = null; revokePh(); close('mDetail'); };
     $('lSave').onclick = saveLogEntry; $('lClose').onclick = () => close('mLog');
     $('lDoneOnly').onclick = () => {
       const c = byId(logId); if (!c) return close('mLog');
@@ -1341,7 +1410,8 @@
     };
     $('jCancel').onclick = () => close('mJob'); $('jOk').onclick = saveJobModal;
     $('dLocate').onclick = () => {
-      const c = byId(editId); revokePh(); close('mDetail'); if (!c) return;
+      const c = saveDetail(true); if (!c) return;
+      revokePh(); close('mDetail');
       if (c.lat != null) { S.sel = c.id; switchTab('map'); renderList(); M.flyTo(c.lat, c.lng, Math.max(M.getZoom(), 17), 350); setTimeout(() => openPop(c.id), 360); } else bindFor(c.id, null);
     };
     $('moreBody').onclick = onMoreClick;

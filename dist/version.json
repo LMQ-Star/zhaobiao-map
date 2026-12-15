@@ -1,15 +1,21 @@
 {
-  "webVer": "2.7",
+  "webVer": "2.8",
   "apkCode": 7,
   "apkName": "1.5.3",
   "notes": [
-    "报修问题与维修总结的快捷标签全部支持自己新增（＋ 加标签）和删减（×），永久记住你的常用词",
-    "地图气泡、用户列表、待办卡片、个人资料全部配齐一键电话按钮：有号码直接拉起手机拨号，没号码点一下立刻补填并保存，补完直接就能打",
-    "自动整理旧版导进来的历史数据：更新后打开软件，原本堆在地址栏里的资产编号、用户编号、电话、大屋会自动归位，不用手动重导",
-    "个人资料底部新增「删除这一户」按钮，错建或销户随时删"
+    "彻底修好新建档案流程：新建取消不留空白户",
+    "填完户名/电话直接点「去这里」或「维修账」会自动保存绝不丢名字",
+    "支持在新建资料里一键「用我当前位置」或在地图上长按屋顶直接建新户",
+    "未定位用户点人名直接打开个人资料可随时改名补电话（点右侧「定位」才进十字准星）",
+    "搜索找不到人时可直接点「立即新建档案」",
+    "快捷标签点×删除新增二次确认弹窗，防止手指误删",
+    "自定义标签同步随加密备份迁移",
+    "用户列表每行直接配齐「📞电话 / +办 / 导航(或定位)」三个快捷按钮",
+    "「更多」新增「维修流水账汇总」，支持按时间查看全部维修记录并一键导出 CSV",
+    "地图页筛了某个村时顶部显示蓝色提示条，一键恢复看全部村"
   ],
-  "htmlUrl": "https://lmq-star.github.io/zhaobiao-map/dist/app.html,https://fastly.jsdelivr.net/gh/LMQ-Star/zhaobiao-map@v2.7/dist/app.html,https://raw.githubusercontent.com/LMQ-Star/zhaobiao-map/v2.7/dist/app.html",
-  "htmlSha256": "bbd08c97b80a451f2002a2a42b351e5da46b275cf331ee3d012435c818829072",
-  "apkUrl": "https://lmq-star.github.io/zhaobiao-map/dist/app.apk,https://fastly.jsdelivr.net/gh/LMQ-Star/zhaobiao-map@v2.7/dist/app.apk,https://raw.githubusercontent.com/LMQ-Star/zhaobiao-map/v2.7/dist/app.apk",
-  "apkSha256": "0e04a03d4830459252768e92984df6ca4c1901a3f9a14ae47b712e1eed57a431"
+  "htmlUrl": "https://lmq-star.github.io/zhaobiao-map/dist/app.html,https://fastly.jsdelivr.net/gh/LMQ-Star/zhaobiao-map@v2.8/dist/app.html,https://raw.githubusercontent.com/LMQ-Star/zhaobiao-map/v2.8/dist/app.html",
+  "htmlSha256": "1e00712c998d287c6f175028f3cebc9acbaf60f449dd55efb5975b9eabf0d0e5",
+  "apkUrl": "https://lmq-star.github.io/zhaobiao-map/dist/app.apk,https://fastly.jsdelivr.net/gh/LMQ-Star/zhaobiao-map@v2.8/dist/app.apk,https://raw.githubusercontent.com/LMQ-Star/zhaobiao-map/v2.8/dist/app.apk",
+  "apkSha256": "075f2134b4f448ebd1d68093e055f2df4667e2c8fa950288c13eab46f84b52d4"
 }
