@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#f5f6f7">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' data: blob: https://*.tianditu.gov.cn; connect-src https://*.tianditu.gov.cn; font-src 'self' data:; media-src blob:">
+<title>找表地图</title>
+<style>/*APP_CSS*/</style>
+</head>
+<body>
+<div id="lock" class="lock">
+  <div class="lockbox">
+    <div class="locklogo">⚡</div>
+    <h1 id="lockTitle">找表地图</h1>
+    <p id="lockSub" class="locksub">输入密码打开</p>
+    <input id="pin" type="password" inputmode="numeric" autocomplete="off" maxlength="16" placeholder="6 位以上密码">
+    <input id="pin2" type="password" inputmode="numeric" autocomplete="off" maxlength="16" placeholder="再输一遍" style="display:none">
+    <div id="lockMsg" class="lockmsg"></div>
+    <button id="lockBtn" class="primary big wide">打开</button>
+    <p class="locknote">数据加密存在这台手机里，不上传。<br>密码忘了数据就找不回来了，请记牢。</p>
+  </div>
+</div>
+
+<div id="app" class="hidden">
+  <div id="map"></div>
+  <div id="pop" class="pop"></div>
+
+  <header class="top">
+    <div class="searchrow">
+      <input id="q" type="search" placeholder="搜户名 / 编号 / 电话 / 大屋" autocomplete="off" spellcheck="false">
+    </div>
+    <button id="btnClear">✕</button>
+    <div class="chips">
+      <button class="chip on" data-f="all">全部</button>
+      <button class="chip" data-f="todo">待定位</button>
+      <button class="chip" data-f="done">已定位</button>
+      <span class="chipsplit"></span>
+      <button id="btnLayer" class="chip">卫星图</button>
+      <button id="btnLoc" class="chip">我在这</button>
+      <button id="btnImport" class="chip">导入</button>
+      <button id="btnMore" class="chip">⋮</button>
+    </div>
+  </header>
+
+  <div id="crosshair" class="crosshair"><i></i></div>
+
+  <div class="zoomctl" id="zoomctl">
+    <button id="btnZoomIn" aria-label="放大">＋</button>
+    <button id="btnZoomOut" aria-label="缩小">－</button>
+  </div>
+
+  <div id="bindbar" class="bindbar">
+    <div class="bindtxt" id="bindtxt"></div>
+    <button id="btnUseMe" class="ghost" style="display:none">用位置</button>
+    <button id="btnBindHouse" class="ghost" style="display:none">同大屋</button>
+    <button id="btnBindCancel" class="ghost">取消</button>
+    <button id="btnBindOk" class="primary">就这里</button>
+  </div>
+
+  <section class="sheet" id="sheet">
+    <div class="grip" id="grip"></div>
+    <div class="sheet-head"><span id="listTitle">我的用户</span><span class="count" id="listCount"></span></div>
+    <div class="list" id="list"></div>
+  </section>
+
+  <div class="fb" id="fb"></div>
+</div>
+
+<div class="mask" id="mImport">
+  <div class="dlg">
+    <h3>导入用户名单</h3>
+    <div class="body">
+      <div class="tip">把内网导出的表粘进来，或选 <b>CSV / TXT</b> 文件。列顺序随意，自动认出<b>资产编号、户名、用户编号、电话</b>。</div>
+      <textarea id="impText" placeholder="例如：&#10;4301234567890	张建国	1002345678	13873700001"></textarea>
+      <div class="field"><input type="file" id="impFile" accept=".csv,.txt,text/plain" class="fraw"></div>
+      <div id="impPrev" class="prev" style="display:none"></div>
+    </div>
+    <div class="foot">
+      <button id="impCancel" class="ghost">取消</button>
+      <button id="impParse" class="ghost">识别一下</button>
+      <button id="impOk" class="primary">导入</button>
+    </div>
+  </div>
+</div>
+
+<div class="mask" id="mDetail">
+  <div class="dlg">
+    <h3 id="dTitle">用户详情</h3>
+    <div class="body" id="dBody"></div>
+    <div class="foot">
+      <button id="dClose" class="ghost">关闭</button>
+      <button id="dLocate" class="ghost">去这里</button>
+      <button id="dSave" class="primary">保存</button>
+    </div>
+  </div>
+</div>
+
+<div class="mask" id="mMore">
+  <div class="dlg">
+    <h3>更多</h3>
+    <div class="body" id="moreBody"></div>
+    <div class="foot"><button id="moreClose" class="ghost">关闭</button></div>
+  </div>
+</div>
+
+<div class="mask" id="mKml">
+  <div class="dlg">
+    <h3>从奥维导入标注</h3>
+    <div class="body">
+      <div class="tip">奥维里：<b>收藏 → 菜单 → 导入导出 → 导出对象</b>，选 <b>OVKML</b>（老版选 KML）。按<b>编号或姓名</b>自动匹配补坐标。</div>
+      <div class="field"><input type="file" id="kmlFile" accept=".kml,.kmz,.ovkml,.ovkmz,.gpx,text/xml,application/xml,application/vnd.google-earth.kml+xml" class="fraw"></div>
+      <div class="field"><label>文件里的坐标是哪种？</label>
+        <select id="kmlSys">
+          <option value="wgs">标准坐标 WGS-84（多数软件导出的都是这个）</option>
+          <option value="gcj">火星坐标 GCJ-02（和高德、奥维显示一致）</option>
+        </select>
+      </div>
+      <div class="field rowchk"><input type="checkbox" id="kmlOver"><label for="kmlOver">名单里已经定过位的也覆盖掉</label></div>
+      <div class="tip" id="kmlHint" style="display:none"></div>
+      <div id="kmlPrev" class="prev" style="display:none"></div>
+    </div>
+    <div class="foot">
+      <button id="kmlCancel" class="ghost">取消</button>
+      <button id="kmlPreview" class="ghost">先看看</button>
+      <button id="kmlOk" class="primary">导入</button>
+    </div>
+  </div>
+</div>
+
+<div class="mask" id="mZoom" style="background:rgba(0,0,0,.88);padding:8px"><img id="zoomImg" class="zimg"></div>
+<input type="file" id="camPick" accept="image/*" capture="environment" style="display:none">
+
+<script>/*CORE_JS*/</script>
+<script>/*APP_JS*/</script>
+</body>
+</html>

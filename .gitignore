@@ -1,0 +1,12 @@
+_sdk/
+android/build/
+android/assets/
+android/release.jks
+*.csv
+*.kml
+*.kmz
+*.ovkml
+*.ovkmz
+*.gpx
+*备份*.json
+node_modules/

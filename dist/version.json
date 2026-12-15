@@ -1,0 +1,10 @@
+{
+  "webVer": "1.4",
+  "apkCode": 5,
+  "apkName": "1.4",
+  "notes": "接入 GitHub 仓库多节点免梯子自动一键更新",
+  "htmlUrl": "https://fastly.jsdelivr.net/gh/LMQ-Star/zhaobiao-map@main/dist/app.html,https://gcore.jsdelivr.net/gh/LMQ-Star/zhaobiao-map@main/dist/app.html,https://raw.githubusercontent.com/LMQ-Star/zhaobiao-map/main/dist/app.html",
+  "htmlSha256": "9e8680cb6dfd700468ef9d81b70d3a0e29bebedc737eec1fc3d7d8b07d203b6c",
+  "apkUrl": "https://fastly.jsdelivr.net/gh/LMQ-Star/zhaobiao-map@main/dist/app.apk,https://gcore.jsdelivr.net/gh/LMQ-Star/zhaobiao-map@main/dist/app.apk,https://raw.githubusercontent.com/LMQ-Star/zhaobiao-map/main/dist/app.apk",
+  "apkSha256": "e0a93699d6e5d39375f7a6794b29832dea98b2ae611b44c8b919b7ae11e2538d"
+}
