@@ -627,6 +627,70 @@
   };
   const stamp = () => { const d = new Date(), p = n => ('0' + n).slice(-2); return d.getFullYear() + p(d.getMonth() + 1) + p(d.getDate()) + '_' + p(d.getHours()) + p(d.getMinutes()); };
 
+  function runUpdateCheck(silent) {
+    const ab = window.AndroidBridge; if (!ab || !ab.checkUpdate) return;
+    const info = JSON.parse(ab.getAppInfo() || '{}');
+    const u = info.updUrl || '';
+    if (!u) {
+      if (silent) return;
+      const inp = document.createElement('input'); inp.type = 'file'; inp.accept = '.html,text/html';
+      inp.onchange = async () => {
+        const f = inp.files && inp.files[0]; if (!f) return;
+        close('mMore'); toast('正在校验并更新…');
+        ab.applyLocalHtml(await f.text(), stamp().slice(0, 8));
+      };
+      return inp.click();
+    }
+    if (!silent) {
+      close('mMore');
+      $('updTitle').textContent = '正在检查更新…';
+      $('updBody').innerHTML = '<div class="tip">正在连接更新服务器，请稍等几秒…</div>';
+      $('updGo').style.display = $('updSkip').style.display = 'none';
+      open('mUpd');
+    }
+    window.__onUpd = raw => {
+      try {
+        const r = JSON.parse(raw);
+        if (r.error) {
+          if (silent) return;
+          $('updTitle').textContent = '没连上更新服务器';
+          $('updBody').innerHTML = '<div class="tip">网络有点慢或没信号，过一会儿再点一次就行。<br><small style="color:#6b7280">原因：' + esc(r.error) + '</small></div>';
+          return;
+        }
+        const lines = (Array.isArray(r.notes) ? r.notes : String(r.notes || '优化了使用体验，修了一些小问题').split(/\n|；|;/)).map(s => s.trim()).filter(Boolean);
+        const listHtml = '<div style="margin-top:8px;font-weight:600;color:#111">这次改了什么：</div><ul style="margin:6px 0 0;padding-left:18px;line-height:1.8">' +
+          lines.map(l => '<li>' + esc(l.replace(/^[•·\-]\s*/, '')) + '</li>').join('') + '</ul>';
+        const needApk = !!(r.apkCode && r.apkCode > (info.apkCode || 0) && r.apkUrl);
+        const needHtml = !needApk && !!(r.webVer && r.webVer !== info.webVer && r.htmlUrl);
+        const newVer = needApk ? String(r.apkName || r.apkCode) : String(r.webVer || '');
+        if (needApk || needHtml) {
+          let skipped = ''; try { skipped = localStorage.getItem('metmap.skipVer') || ''; } catch (e) {}
+          if (silent && skipped === newVer) return;
+          $('updTitle').textContent = '发现新版本 v' + newVer;
+          $('updBody').innerHTML = '<div class="tip">当前版本：<b>v' + esc(info.webVer || info.apkName || '1.5.3') + '</b> → 最新版本：<b>v' +
+            esc(newVer) + '</b><br>' +
+            (needApk ? '需要下载新安装包覆盖安装，你的名单和照片都不会丢。' : '不用重新安装软件，点一下几秒就更新好，数据不会丢。') + '</div>' + listHtml;
+          const go = $('updGo'), sk = $('updSkip');
+          go.textContent = needApk ? '下载并安装新版' : '立即更新';
+          go.style.display = 'block';
+          sk.style.display = 'block';
+          sk.onclick = () => { try { localStorage.setItem('metmap.skipVer', newVer); } catch (e) {} close('mUpd'); toast('已跳过 v' + newVer + '，下次出更新的版本再提醒你', 2400); };
+          go.onclick = () => {
+            close('mUpd');
+            if (needApk) ab.doUpdate('apk', r.apkUrl, r.apkSha256 || '', r.webVer || r.apkName || '');
+            else ab.doUpdate('html', r.htmlUrl, r.htmlSha256 || r.sha256 || '', r.webVer);
+          };
+          if (silent) open('mUpd');
+        } else if (!silent) {
+          $('updTitle').textContent = '已经是最新版啦';
+          $('updBody').innerHTML = '<div class="tip">你现在用的就是最新版 <b>v' + esc(info.webVer || info.apkName || '1.5.3') + '</b>，不用更新。</div>' + listHtml;
+        }
+      } catch (err) {
+        if (!silent) { $('updTitle').textContent = '检查更新失败'; $('updBody').innerHTML = '<div class="tip">更新文件格式不太对，稍后再试。</div>'; }
+      }
+    };
+    ab.checkUpdate(u);
+  }
   function openMore() {
     const mi = (id, t, s) => '<div class="menu-item" data-act="' + id + '"><div>' + t + '<small>' + s + '</small></div><div>›</div></div>';
     const hasApp = !!(window.AndroidBridge && window.AndroidBridge.setSecure);
@@ -659,63 +723,7 @@
       window.AndroidBridge.setSecure(next); openMore();
       return toast(next ? '已开启防截屏保护' : '已关闭防截屏，现在可以截屏了', 2200);
     }
-    if (act === 'upd') {
-      const ab = window.AndroidBridge; if (!ab) return;
-      const info = JSON.parse(ab.getAppInfo() || '{}');
-      const u = info.updUrl || '';
-      if (!u) {
-        // 零服务器模式：直接选新版找表地图.html，1秒热更新免重装
-        const inp = document.createElement('input'); inp.type = 'file'; inp.accept = '.html,text/html';
-        inp.onchange = async () => {
-          const f = inp.files && inp.files[0]; if (!f) return;
-          close('mMore'); toast('正在校验并更新…');
-          const txt = await f.text();
-          ab.applyLocalHtml(txt, stamp().slice(0, 8));
-        };
-        return inp.click();
-      }
-      close('mMore');
-      $('updTitle').textContent = '正在检查更新…';
-      $('updBody').innerHTML = '<div class="tip">正在连接更新服务器，请稍等几秒…</div>';
-      $('updGo').style.display = 'none';
-      open('mUpd');
-      window.__onUpd = raw => {
-        try {
-          const r = JSON.parse(raw);
-          if (r.error) {
-            $('updTitle').textContent = '没连上更新服务器';
-            $('updBody').innerHTML = '<div class="tip">网络有点慢或没信号，过一会儿再点一次就行。<br><small style="color:#6b7280">原因：' + esc(r.error) + '</small></div>';
-            return;
-          }
-          const lines = (Array.isArray(r.notes) ? r.notes : String(r.notes || '优化了使用体验，修了一些小问题').split(/\n|；|;/)).map(s => s.trim()).filter(Boolean);
-          const listHtml = '<div style="margin-top:8px;font-weight:600;color:#111">这次改了什么：</div><ul style="margin:6px 0 0;padding-left:18px;line-height:1.8">' +
-            lines.map(l => '<li>' + esc(l.replace(/^[•·\-]\s*/, '')) + '</li>').join('') + '</ul>';
-          const needApk = !!(r.apkCode && r.apkCode > (info.apkCode || 0) && r.apkUrl);
-          const needHtml = !needApk && !!(r.webVer && r.webVer !== info.webVer && r.htmlUrl);
-          if (needApk || needHtml) {
-            $('updTitle').textContent = '发现新版本 v' + (needApk ? (r.apkName || r.apkCode) : r.webVer);
-            $('updBody').innerHTML = '<div class="tip">当前版本：<b>v' + esc(info.webVer || info.apkName || '1.4') + '</b> → 最新版本：<b>v' +
-              esc(needApk ? (r.apkName || r.apkCode) : r.webVer) + '</b><br>' +
-              (needApk ? '需要下载新安装包覆盖安装，你的名单和照片都不会丢。' : '不用重新安装软件，点一下几秒就更新好，数据不会丢。') + '</div>' + listHtml;
-            const go = $('updGo');
-            go.textContent = needApk ? '下载并安装新版' : '立即更新';
-            go.style.display = 'block';
-            go.onclick = () => {
-              close('mUpd');
-              if (needApk) ab.doUpdate('apk', r.apkUrl, r.apkSha256 || '', r.webVer || r.apkName || '');
-              else ab.doUpdate('html', r.htmlUrl, r.htmlSha256 || r.sha256 || '', r.webVer);
-            };
-          } else {
-            $('updTitle').textContent = '已经是最新版啦';
-            $('updBody').innerHTML = '<div class="tip">你现在用的就是最新版 <b>v' + esc(info.webVer || info.apkName || '1.5') + '</b>，不用更新。</div>' + listHtml;
-          }
-        } catch (err) {
-          $('updTitle').textContent = '检查更新失败';
-          $('updBody').innerHTML = '<div class="tip">更新文件格式不太对，稍后再试。</div>';
-        }
-      };
-      return ab.checkUpdate(u);
-    }
+    if (act === 'upd') return runUpdateCheck(false);
     if (act === 'updUrl') {
       const ab = window.AndroidBridge; if (!ab || !ab.setUpdUrl) return;
       const info = JSON.parse(ab.getAppInfo() || '{}');
@@ -826,6 +834,11 @@
     S.locked = false; $('lock').style.display = 'none'; $('app').classList.remove('hidden');
     initMap(); buildTiles(); syncChips(); setSheet((window.innerHeight || 780) * 0.45, false); renderList(); M.resize();
     if (demoCnt) setTimeout(() => toast('示例数据：点「导入」换成你自己的名单', 3200), 800);
+    // 每次打开 App 静默查一次更新：有新版且未被跳过才弹窗，没新版或没网不打扰
+    if (!S._updChecked && window.AndroidBridge && window.AndroidBridge.checkUpdate) {
+      S._updChecked = true;
+      setTimeout(() => runUpdateCheck(true), 1200);
+    }
   }
   function bindUI() {
     const q = $('q'); let qt = 0;

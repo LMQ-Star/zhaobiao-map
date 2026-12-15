@@ -40,8 +40,8 @@ public class MainActivity extends Activity {
     private static final String DEF_UPD_URL =
         "https://lmq-star.github.io/zhaobiao-map/dist/version.json," +
         "https://raw.githubusercontent.com/LMQ-Star/zhaobiao-map/main/dist/version.json";
-    private static final int APK_CODE = 6;
-    private static final String APK_NAME = "1.5.2";
+    private static final int APK_CODE = 7;
+    private static final String APK_NAME = "1.5.3";
     private static final int REQ_FILE = 1001;
     private static final int REQ_PERM = 1002;
     private WebView web;
