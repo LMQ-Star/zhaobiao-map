@@ -1739,7 +1739,7 @@
       document.body.appendChild(a); a.click(); setTimeout(() => a.remove(), 500);
       toast('已保存水印照片');
     };
-    document.querySelectorAll('.mask').forEach(m => m.addEventListener('click', e => { if (e.target === m) { if (m.id === 'mDetail') revokePh(); m.classList.remove('on'); } }));
+    document.querySelectorAll('.mask').forEach(m => m.addEventListener('click', e => { if (e.target === m) { if (m.id === 'mUpd') return; if (m.id === 'mDetail') { editDraft = null; revokePh(); } m.classList.remove('on'); } }));
     $('lockBtn').onclick = () => S.setupMode ? setup($('pin').value, $('pin2').value) : unlock($('pin').value);
     $('pin').onkeydown = $('pin2').onkeydown = e => { if (e.key === 'Enter') $('lockBtn').click(); };
     let hiddenAt = 0;

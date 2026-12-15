@@ -1,12 +1,12 @@
 {
-  "webVer": "3.9",
+  "webVer": "4.0",
   "apkCode": 7,
   "apkName": "1.5.3",
   "notes": [
-    "精简日常界面：列表卡片、地图气泡、个人资料不再重复显示多余的「催费责任人」，画面更清爽（导入全量 Excel 时依然支持按工作表/责任人精准只导自己那一份）"
+    "优化更新提醒弹窗：防止误触旁边空白关闭，必须点「立即更新 / 取消 / 此版不提醒」三个按钮之一才会关闭弹窗"
   ],
-  "htmlUrl": "https://lmq-star.github.io/zhaobiao-map/dist/app.html,https://fastly.jsdelivr.net/gh/LMQ-Star/zhaobiao-map@v3.9/dist/app.html,https://raw.githubusercontent.com/LMQ-Star/zhaobiao-map/v3.9/dist/app.html",
-  "htmlSha256": "7319f7cf11c4f29e570c4369e24e3d36f2074e375b34ca7b4b76123d3d7db8c4",
-  "apkUrl": "https://lmq-star.github.io/zhaobiao-map/dist/app.apk,https://fastly.jsdelivr.net/gh/LMQ-Star/zhaobiao-map@v3.9/dist/app.apk,https://raw.githubusercontent.com/LMQ-Star/zhaobiao-map/v3.9/dist/app.apk",
-  "apkSha256": "58a9574e2f2f43b9545c948e43a8dece1c8be7dcff79731d8411a6e04328e101"
+  "htmlUrl": "https://lmq-star.github.io/zhaobiao-map/dist/app.html,https://fastly.jsdelivr.net/gh/LMQ-Star/zhaobiao-map@v4.0/dist/app.html,https://raw.githubusercontent.com/LMQ-Star/zhaobiao-map/v4.0/dist/app.html",
+  "htmlSha256": "3cf03825e51bbc5e94f22b25adada6c574edc5ce002a399a0ea35ddf3f746335",
+  "apkUrl": "https://lmq-star.github.io/zhaobiao-map/dist/app.apk,https://fastly.jsdelivr.net/gh/LMQ-Star/zhaobiao-map@v4.0/dist/app.apk,https://raw.githubusercontent.com/LMQ-Star/zhaobiao-map/v4.0/dist/app.apk",
+  "apkSha256": "b5c492c8c564d29713458cc51471c9cfb3ff9c0a4da239f50476fa1f7787f0b7"
 }
