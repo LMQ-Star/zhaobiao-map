@@ -103,12 +103,47 @@
 
 <div class="mask" id="mDetail">
   <div class="dlg">
-    <h3 id="dTitle">用户详情</h3>
+    <h3 id="dTitle">用户资料</h3>
     <div class="body" id="dBody"></div>
     <div class="foot">
       <button id="dClose" class="ghost">关闭</button>
       <button id="dLocate" class="ghost">去这里</button>
-      <button id="dSave" class="primary">保存</button>
+      <button id="dSave" class="primary">保存资料</button>
+    </div>
+  </div>
+</div>
+
+<div class="mask" id="mLog">
+  <div class="dlg">
+    <h3 id="lTitle">维修流水账</h3>
+    <div class="body" id="lBody"></div>
+    <div class="foot">
+      <button id="lClose" class="ghost">关闭</button>
+      <button id="lDoneOnly" class="ghost" style="display:none">仅移出待办</button>
+      <button id="lSave" class="primary">记一笔</button>
+    </div>
+  </div>
+</div>
+
+<div class="mask" id="mJob">
+  <div class="dlg">
+    <h3 id="jTitle">加入今日待办</h3>
+    <div class="body">
+      <div class="field"><label>报修问题 / 现场情况（可选，点下面快捷标签或自己写）</label>
+        <div class="qtags" id="jTags">
+          <button type="button" class="qtag">跳闸合不上</button>
+          <button type="button" class="qtag">家里停电</button>
+          <button type="button" class="qtag">表箱故障</button>
+          <button type="button" class="qtag">电压偏低</button>
+          <button type="button" class="qtag">换表/装表</button>
+          <button type="button" class="qtag">进户线隐患</button>
+        </div>
+        <textarea id="jNote" style="min-height:70px;font-family:inherit;font-size:14px" placeholder="例如：总开关合不上，户主说上午在家…"></textarea>
+      </div>
+    </div>
+    <div class="foot">
+      <button id="jCancel" class="ghost">取消</button>
+      <button id="jOk" class="primary">确定加入待办</button>
     </div>
   </div>
 </div>

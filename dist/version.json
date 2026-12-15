@@ -1,16 +1,15 @@
 {
-  "webVer": "2.5",
+  "webVer": "2.6",
   "apkCode": 7,
   "apkName": "1.5.3",
   "notes": [
-    "全新奥维同款底部导航栏：拆分为「🗺️ 地图 / 👥 用户 / 📋 待办 / ⚙️ 更多」4个独立页面",
-    "「地图」页彻底去掉遮挡的半屏用户栏，全屏高清卫星图看房找表视野翻倍，顶部仅留轻量悬浮搜索条",
-    "「用户」页全屏独立浏览，支持「＋新建」手工录户、按村/状态筛选、每行一键导航或定位，点人名自动切回全屏地图飞过去",
-    "「待办」页带红点计数角标，独立管理今日报修路线，修完一家点「✓修完」直接划掉",
-    "「更多」升级为全屏分组卡片页，找奥维导入、备份、更新、安全设置更一目了然"
+    "打通完整报修闭环：点「+待办」可立刻填报修问题（带跳闸/停电/表箱故障等快捷标签），自动记接单时间",
+    "「待办」页升级为报修卡片：直接展示报修问题，点一下可随时改问题，底部配「导航 / 电话 / 改问题 / 维修账 / 资料 / 修完结单」",
+    "「个人资料」与「维修流水账」彻底分开：资料只管户主信息和表箱照，维修账独立管理每次维修的日期、时间、问题总结和现场完工照",
+    "点「✓ 修完结单」自动打开维修账并预填报修问题，写两句处理结果即可一键记账并结单，不再漏记流水账"
   ],
-  "htmlUrl": "https://lmq-star.github.io/zhaobiao-map/dist/app.html,https://fastly.jsdelivr.net/gh/LMQ-Star/zhaobiao-map@v2.5/dist/app.html,https://raw.githubusercontent.com/LMQ-Star/zhaobiao-map/v2.5/dist/app.html",
-  "htmlSha256": "3ba5381b8b0a2dc611ccd88d927d7e0d638254dcd5ffb7f92793e071ab16da98",
-  "apkUrl": "https://lmq-star.github.io/zhaobiao-map/dist/app.apk,https://fastly.jsdelivr.net/gh/LMQ-Star/zhaobiao-map@v2.5/dist/app.apk,https://raw.githubusercontent.com/LMQ-Star/zhaobiao-map/v2.5/dist/app.apk",
-  "apkSha256": "7766156da2f1f564114ba2e001f9fa21a4797b5c295532185cd2bb22477ed4e7"
+  "htmlUrl": "https://lmq-star.github.io/zhaobiao-map/dist/app.html,https://fastly.jsdelivr.net/gh/LMQ-Star/zhaobiao-map@v2.6/dist/app.html,https://raw.githubusercontent.com/LMQ-Star/zhaobiao-map/v2.6/dist/app.html",
+  "htmlSha256": "c918fb2289cbb4aae6dd8365116bc0f44a5357f0358c89725291126ffaa9380e",
+  "apkUrl": "https://lmq-star.github.io/zhaobiao-map/dist/app.apk,https://fastly.jsdelivr.net/gh/LMQ-Star/zhaobiao-map@v2.6/dist/app.apk,https://raw.githubusercontent.com/LMQ-Star/zhaobiao-map/v2.6/dist/app.apk",
+  "apkSha256": "14b9989f1e60ba7e6090d8243a7a546e9bef6387d59346be98653b213e646f8d"
 }

@@ -187,19 +187,28 @@ async function connectCDP(port) {
     await sleep(250);
     ok('同大屋一键批量定位（东冲 2 户一次定完）', houseRes.ok && houseRes.done.includes('9 / 12'), JSON.stringify(houseRes));
 
-    // 详情弹窗编辑 + 维修流水账 + 水印开关 + 待办串点
+    // 完整报修闭环：加待办填问题 → 待办页看问题/改问题 → 修完结单自动记入独立维修流水账 → 个人资料与维修账彻底分离
     await cdp.ev(`MM.toggleJob(${JSON.stringify(todoId)})`);
     await sleep(100);
-    ok('加入今日待办后胶囊计数更新', await cdp.ev(`chipJob.textContent.includes('1')`));
-    await cdp.ev(`MM.edit(${JSON.stringify(todoId)})`);
+    ok('加入待办弹出报修问题填写框', await cdp.ev(`mJob.classList.contains('on') && !!document.getElementById('jNote')`));
+    await cdp.ev(`jNote.value='总开关合不上'; jOk.click();`);
+    await sleep(120);
+    ok('加入待办后底部角标与待办卡片显示报修问题', await cdp.ev(`tabJobBadge.textContent === '1' && (tabJobs.click(), list.innerHTML.includes('总开关合不上') && list.innerHTML.includes('改问题') && list.innerHTML.includes('修完结单'))`));
+    await cdp.ev(`document.querySelector('#list button[data-done]').click();`);
     await sleep(150);
-    ok('详情弹窗打开且含水印开关与默认今天日期的维修流水账', await cdp.ev(`mDetail.classList.contains('on') && !!document.getElementById('chkWm') && !!document.getElementById('logInp') && /^\\d{4}-\\d{2}-\\d{2}$/.test(document.getElementById('logDate').value)`));
-    await cdp.ev(`document.getElementById('logInp').value='换了63A空开'; document.getElementById('logAdd').click();`);
+    ok('点修完结单打开独立维修流水账（带默认日期/时间与问题预填）', await cdp.ev(`mLog.classList.contains('on') && /^\\d{4}-\\d{2}-\\d{2}$/.test(logDate.value) && /^\\d{2}:\\d{2}$/.test(logTime.value) && logInp.value.includes('总开关合不上')`));
+    await cdp.ev(`logInp.value='总开关合不上，已换63A空开'; lSave.click();`);
     await sleep(150);
-    ok('维修流水账记一笔成功且带拍照按钮', await cdp.ev(`document.getElementById('logBox').textContent.includes('换了63A空开') && !!document.querySelector('#logBox button[data-lp]')`));
+    ok('结单后自动记入维修账并移出今日待办', await cdp.ev(`!mLog.classList.contains('on') && !tabJobBadge.classList.contains('on')`));
+    await cdp.ev(`MM.logs(${JSON.stringify(todoId)})`);
+    await sleep(150);
+    ok('维修流水账保留工作时间、处理总结与拍照按钮', await cdp.ev(`logBox.textContent.includes('已换63A空开') && !!document.querySelector('#logBox button[data-lp]')`));
+    await cdp.ev(`lClose.click(); MM.edit(${JSON.stringify(todoId)});`);
+    await sleep(150);
+    ok('个人资料弹窗与维修流水账彻底分离', await cdp.ev(`mDetail.classList.contains('on') && !!dBody.querySelector('#chkWm') && !dBody.querySelector('#logInp') && document.getElementById('dqLog').textContent.includes('1')`));
     await cdp.ev(`document.getElementById('e_nt').value='表箱在墙角，狗凶，有光伏'; dSave.click();`);
     await sleep(150);
-    ok('保存详情关闭', await cdp.ev(`!mDetail.classList.contains('on')`));
+    ok('保存个人资料关闭', await cdp.ev(`!mDetail.classList.contains('on')`));
 
     // 在设置里开启密码锁 → 上锁 → 错密码 → 对密码 → 关闭密码锁
     await cdp.ev(`btnMore.click();`);

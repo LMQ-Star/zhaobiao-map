@@ -64,9 +64,22 @@ button.wide{width:100%}
 .logphs{width:100%;display:flex;gap:5px;flex-wrap:wrap;padding:3px 0 2px}
 .logphs img{width:46px;height:46px;border-radius:6px;object-fit:cover;border:1px solid var(--line)}
 .logadd{display:flex;gap:5px;margin-top:6px;flex-wrap:wrap}
-.logadd input[type=date]{width:128px;flex:none;height:34px;padding:0 6px;font-size:12.5px;border:1px solid var(--line);border-radius:10px;background:#fbfbfc;color:var(--tx)}
-.logadd input[type=text]{flex:1;min-width:120px;height:34px;padding:0 9px;font-size:13px}
+.logadd input[type=date],.logadd input[type=time]{height:34px;padding:0 6px;font-size:12.5px;border:1px solid var(--line);border-radius:10px;background:#fbfbfc;color:var(--tx);flex:none}
+.logadd input[type=date]{width:128px}
+.logadd input[type=time]{width:92px}
+.logadd input[type=text]{flex:1;min-width:140px;height:34px;padding:0 9px;font-size:13px}
 .logadd button{height:34px}
+.qtags{display:flex;gap:5px;flex-wrap:wrap;margin:4px 0 8px}
+.qtag{height:26px;padding:0 8px;border-radius:13px;font-size:12px;background:#f3f4f6;border:1px solid var(--line);color:#374151}
+.jcard{background:#fff;border:1px solid #fed7aa;border-radius:12px;padding:10px 11px;margin-bottom:8px}
+.jcard-top{display:flex;align-items:flex-start;gap:8px}
+.jcard-prob{margin:7px 0;padding:7px 9px;border-radius:8px;background:#fff7ed;border:1px solid #ffedd5;color:#9a3412;font-size:13px;line-height:1.45;cursor:pointer}
+.jcard-prob b{color:#c2410c}
+.jcard-acts{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+.jcard-acts button,.jcard-acts a{height:30px;padding:0 9px;border-radius:8px;font-size:12px;font-weight:600;border:1px solid var(--line);background:#f8fafc;color:#1f2937;text-decoration:none;display:inline-flex;align-items:center;gap:3px}
+.jcard-acts .jb-nav{background:#eff6ff;border-color:#bfdbfe;color:#1d4ed8}
+.jcard-acts .jb-done{background:#f0fdf4;border-color:#bbf7d0;color:#15803d}
+.jcard-acts .jb-call{background:#ecfdf5;border-color:#a7f3d0;color:#047857}
 
 .crosshair{position:fixed;left:50%;top:46%;transform:translate(-50%,-50%);z-index:900;pointer-events:none;display:none;width:66px;height:66px}
 .crosshair.on{display:block}
