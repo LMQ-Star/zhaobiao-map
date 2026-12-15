@@ -116,7 +116,7 @@ def main():
     # 7. 自动生成热更新 / 整包更新清单 dist/version.json（指向版本 tag 避免 CDN 旧缓存，SHA-256 100% 匹配）
     sha = lambda p: hashlib.sha256(open(p, 'rb').read()).hexdigest()
     repo = 'LMQ-Star/zhaobiao-map'
-    web_ver = '1.5.3'
+    web_ver = '1.6'
     ref = 'v' + web_ver
     mirrors = lambda f: ','.join([
         f'https://lmq-star.github.io/zhaobiao-map/dist/{f}',
@@ -127,12 +127,7 @@ def main():
         'webVer': web_ver,
         'apkCode': 7,
         'apkName': '1.5.3',
-        'notes': [
-            '每次打开软件会自动检查有没有新版本，有新版自动弹窗提醒',
-            '更新弹窗支持「立即更新」「取消」「此版不提醒」三个选项',
-            '改用 GitHub Pages 实时更新源，彻底解决更新校验失败问题',
-            '地图缩放顺滑不闪黑块，点导航直接进高德地图 App 算路线'
-        ],
+        'notes': ['大幅加快放大缩小地图变清晰的速度（不再堵塞网络）', '每次打开地图默认直接定位到硫市供电所（硫电苑）'],
         'htmlUrl': mirrors('app.html'),
         'htmlSha256': sha(os.path.join(DIST, 'app.html')),
         'apkUrl': mirrors('app.apk'),

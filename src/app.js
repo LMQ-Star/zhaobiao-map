@@ -156,7 +156,7 @@
     const el = $('map'), tileWrap = document.createElement('div'), cv = document.createElement('canvas');
     tileWrap.className = 'tile-layer'; el.append(tileWrap, cv);
     const ctx = cv.getContext('2d'), tileCache = new Map();
-    let [cx, cy] = gcj2disp(26.6570, 112.4730), z = 15, W = 390, H = 780, dpr = 1, sources = [], raf = 0, animId = 0;
+    let cx = lng2x(112.45784), cy = lat2y(26.7100), z = 16, W = 390, H = 780, dpr = 1, sources = [], raf = 0, animId = 0, busy = false;
 
     const wsFn = () => 256 * Math.pow(2, z);
     const toScr = (mx, my) => { const ws = wsFn(); return [W / 2 + (mx - cx) * ws, H / 2 + (my - cy) * ws]; };
@@ -174,7 +174,7 @@
     function placeTile(t, zIdx) {
       const n = 1 << t.z, sc = Math.pow(2, z - t.z), ts = 256 * sc, wx = cx * n * ts, wy = cy * n * ts;
       const left = W / 2 + t.tx * ts - wx, top = H / 2 + t.ty * ts - wy;
-      if (left + ts < -64 || left > W + 64 || top + ts < -64 || top > H + 64) { t.img.style.display = 'none'; return false; }
+      if (left + ts < -32 || left > W + 32 || top + ts < -32 || top > H + 32) { t.img.style.display = 'none'; return false; }
       t.img.style.display = '';
       t.img.style.zIndex = zIdx;
       t.img.style.opacity = t.ready ? '1' : '0';
@@ -185,31 +185,47 @@
     function drawTiles() {
       const iz = Math.max(3, Math.min(18, Math.round(z))), n = 1 << iz, ts = 256 * Math.pow(2, z - iz);
       const wx = cx * n * ts, wy = cy * n * ts, active = new Set();
-      const x0 = Math.floor((wx - W / 2) / ts) - 1, x1 = Math.floor((wx + W / 2) / ts) + 1;
-      const y0 = Math.max(0, Math.floor((wy - H / 2) / ts) - 1), y1 = Math.min(n - 1, Math.floor((wy + H / 2) / ts) + 1);
+      // 只加载顶部栏以下、底部列表以上真正可见的区域，砍掉 60%+ 无效瓦片请求
+      const visTop = 80, visBot = Math.max(200, H - (sheetH() || 0) + 16);
+      const x0 = Math.floor((wx - W / 2) / ts), x1 = Math.floor((wx + W / 2) / ts);
+      const y0 = Math.max(0, Math.floor((wy - H / 2 + visTop) / ts)), y1 = Math.min(n - 1, Math.floor((wy - H / 2 + visBot) / ts));
       let baseReady = true;
+      const toLoad = [];
+      const midX = (x0 + x1) / 2, midY = (y0 + y1) / 2;
       for (let li = 0; li < sources.length; li++) {
-        const [tpl, subs] = sources[li];
         for (let ty = y0; ty <= y1; ty++) for (let tx = x0; tx <= x1; tx++) {
           const wxT = ((tx % n) + n) % n, key = li + '/' + iz + '/' + wxT + '/' + ty;
           active.add(key);
-          let t = tileCache.get(key);
-          if (!t) {
-            const img = document.createElement('img'); img.decoding = 'async'; img.style.opacity = '0';
-            t = { img, li, z: iz, tx, ty, ready: false, used: 0 };
-            img.onload = () => { t.ready = true; sched(); };
-            img.src = tpl.replace('{s}', subs[(wxT + ty) % subs.length]).replace('{z}', iz).replace('{x}', wxT).replace('{y}', ty);
-            tileCache.set(key, t); tileWrap.appendChild(img);
-          } else { t.tx = tx; t.ty = ty; }
-          if (li === 0 && !t.ready) baseReady = false;
-          placeTile(t, 10 + li);
+          const t = tileCache.get(key);
+          if (t) {
+            t.tx = tx; t.ty = ty;
+            if (li === 0 && !t.ready) baseReady = false;
+            placeTile(t, 10 + li);
+          } else {
+            if (li === 0) baseReady = false;
+            if (!busy) toLoad.push({ li, tx, ty, wxT, key, d: (tx - midX) * (tx - midX) + (ty - midY) * (ty - midY) });
+          }
         }
       }
-      /* 新层级未全部加载完前，把已加载的旧层级瓦片留在底层无缝垫着，彻底消除缩放闪烁与黑块 */
+      // 抢占式取消旧层级还没下完的过时请求，立刻释放 HTTP 并发连接给当前视野
       for (const [k, t] of tileCache) {
         if (active.has(k)) continue;
+        if (!t.ready && !busy) { t.img.onload = null; t.img.src = ''; t.img.remove(); tileCache.delete(k); continue; }
         if (!baseReady && t.ready && t.li === 0 && Math.abs(t.z - iz) <= 3) placeTile(t, 1 + (3 - Math.abs(t.z - iz)));
         else t.img.style.display = 'none';
+      }
+      // 从屏幕中心向外优先发起加载，眼睛盯着的地方最先变清晰
+      if (toLoad.length) {
+        toLoad.sort((a, b) => a.li !== b.li ? a.li - b.li : a.d - b.d);
+        for (const item of toLoad) {
+          const [tpl, subs] = sources[item.li], img = document.createElement('img');
+          img.decoding = 'async'; img.style.opacity = '0';
+          const t = { img, li: item.li, z: iz, tx: item.tx, ty: item.ty, ready: false, used: 0 };
+          img.onload = () => { t.ready = true; sched(); };
+          img.src = tpl.replace('{s}', subs[(item.wxT + item.ty) % subs.length]).replace('{z}', iz).replace('{x}', item.wxT).replace('{y}', item.ty);
+          tileCache.set(item.key, t); tileWrap.appendChild(img);
+          placeTile(t, 10 + item.li);
+        }
       }
       if (tileCache.size > 180) {
         const drop = [...tileCache.entries()].filter(([k]) => !active.has(k)).sort((a, b) => a[1].used - b[1].used);
@@ -263,8 +279,12 @@
     function flyTo(lat, lng, nz, ms) {
       if (!isFinite(lat) || !isFinite(lng)) return;
       const sx = cx, sy = cy, sz = z, [ex, ey] = gcj2disp(lat, lng), ez = Math.max(3, Math.min(18, nz == null ? z : nz)), t0 = performance.now(), dur = ms || 350;
-      cancelAnimationFrame(animId);
-      const step = now => { const p = Math.min(1, (now - t0) / dur), e = 1 - Math.pow(1 - p, 3); cx = sx + (ex - sx) * e; cy = sy + (ey - sy) * e; z = sz + (ez - sz) * e; draw(); if (p < 1) animId = requestAnimationFrame(step); };
+      cancelAnimationFrame(animId); busy = true;
+      const step = now => {
+        const p = Math.min(1, (now - t0) / dur), e = 1 - Math.pow(1 - p, 3);
+        cx = sx + (ex - sx) * e; cy = sy + (ey - sy) * e; z = sz + (ez - sz) * e;
+        if (p < 1) { draw(); animId = requestAnimationFrame(step); } else { busy = false; draw(); }
+      };
       animId = requestAnimationFrame(step);
     }
     function fitBounds(pts) {
@@ -309,6 +329,7 @@
       if (!ptrs.has(e.pointerId)) return;
       const p = getPos(e); ptrs.set(e.pointerId, p);
       if (ptrs.size === 2 && pinch) {
+        busy = true;
         const [a, b] = [...ptrs.values()], d = Math.hypot(b.x - a.x, b.y - a.y) || 1, mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2, ws = wsFn();
         cx -= (mx - pinch.mx) / ws; cy -= (my - pinch.my) / ws; pinch.mx = mx; pinch.my = my;
         zoomAt(mx, my, pinch.z + Math.log2(d / pinch.d));
@@ -321,7 +342,7 @@
     });
     function onUp(e) {
       clearLP(); const p = ptrs.get(e.pointerId); ptrs.delete(e.pointerId);
-      if (ptrs.size < 2) pinch = null;
+      if (ptrs.size < 2 && pinch) { pinch = null; busy = false; sched(); }
       if (drag && !drag.moved && p) {
         const now = Date.now();
         if (now - lastTap < 280) { zoomAt(p.x, p.y, z + 1); lastTap = 0; }
@@ -810,6 +831,7 @@
     h = Math.min(Math.round(H * 0.86), Math.max(Math.round(H * 0.14), Math.round(h)));
     s.style.transition = anim === false ? 'none' : 'height .2s ease'; s.style.height = h + 'px';
     document.documentElement.style.setProperty('--sheet-h', h + 'px'); s.classList.toggle('tall', h > H * 0.55);
+    if (M) M.draw();
   }
   const sheetH = () => { const r = $('sheet').getBoundingClientRect().height, st = parseFloat($('sheet').style.height); return r > 0 ? r : (isFinite(st) && st > 0 ? st : (window.innerHeight || 780) * 0.44); };
   function setupSheetDrag() {

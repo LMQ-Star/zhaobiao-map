@@ -1,15 +1,13 @@
 {
-  "webVer": "1.5.3",
+  "webVer": "1.6",
   "apkCode": 7,
   "apkName": "1.5.3",
   "notes": [
-    "每次打开软件会自动检查有没有新版本，有新版自动弹窗提醒",
-    "更新弹窗支持「立即更新」「取消」「此版不提醒」三个选项",
-    "改用 GitHub Pages 实时更新源，彻底解决更新校验失败问题",
-    "地图缩放顺滑不闪黑块，点导航直接进高德地图 App 算路线"
+    "大幅加快放大缩小地图变清晰的速度（不再堵塞网络）",
+    "每次打开地图默认直接定位到硫市供电所（硫电苑）"
   ],
-  "htmlUrl": "https://lmq-star.github.io/zhaobiao-map/dist/app.html,https://fastly.jsdelivr.net/gh/LMQ-Star/zhaobiao-map@v1.5.3/dist/app.html,https://raw.githubusercontent.com/LMQ-Star/zhaobiao-map/v1.5.3/dist/app.html",
-  "htmlSha256": "e04beb1059ce30afef78114508e091ac16934e1da07ce1ea66dadb81044af1b3",
-  "apkUrl": "https://lmq-star.github.io/zhaobiao-map/dist/app.apk,https://fastly.jsdelivr.net/gh/LMQ-Star/zhaobiao-map@v1.5.3/dist/app.apk,https://raw.githubusercontent.com/LMQ-Star/zhaobiao-map/v1.5.3/dist/app.apk",
-  "apkSha256": "3dc868d6deda846334c0f9317eb7a66f56a87caccf4f4da3541e33e265a3d66f"
+  "htmlUrl": "https://lmq-star.github.io/zhaobiao-map/dist/app.html,https://fastly.jsdelivr.net/gh/LMQ-Star/zhaobiao-map@v1.6/dist/app.html,https://raw.githubusercontent.com/LMQ-Star/zhaobiao-map/v1.6/dist/app.html",
+  "htmlSha256": "48eb422dfb8915f03201f830ad63ec0a244d4a5e421c08a2378a4eca9edf481b",
+  "apkUrl": "https://lmq-star.github.io/zhaobiao-map/dist/app.apk,https://fastly.jsdelivr.net/gh/LMQ-Star/zhaobiao-map@v1.6/dist/app.apk,https://raw.githubusercontent.com/LMQ-Star/zhaobiao-map/v1.6/dist/app.apk",
+  "apkSha256": "16e3a6b7246ac8e7d1d51fdf1c371661ee029e2806b1f6eba7be2d5e71ed999f"
 }
