@@ -1,13 +1,15 @@
 {
-  "webVer": "2.1",
+  "webVer": "2.2",
   "apkCode": 7,
   "apkName": "1.5.3",
   "notes": [
-    "维修流水账默认填好今天日期，点日期可随时修改补记",
-    "每条维修记录右边可直接点 📷 拍照留底，自动打工作水印并显示缩略图"
+    "新增「按村/文件夹」自动分组筛选，列表和地图可只看某一个村",
+    "右下角新增「👁 小眼睛」一键隐藏/显示地图图标，看卫星图找路不遮挡",
+    "地图圆点按缩放级别自动变小变精致，不再糊成一团挡屋顶",
+    "按维修次数自动分级提醒：修过2次标橙色注意，修过3次以上画红圈标红重点关注"
   ],
-  "htmlUrl": "https://lmq-star.github.io/zhaobiao-map/dist/app.html,https://fastly.jsdelivr.net/gh/LMQ-Star/zhaobiao-map@v2.1/dist/app.html,https://raw.githubusercontent.com/LMQ-Star/zhaobiao-map/v2.1/dist/app.html",
-  "htmlSha256": "61af920427a8c7bc7289d84300ad2ee0ea20392685ef5569a535539b693e1015",
-  "apkUrl": "https://lmq-star.github.io/zhaobiao-map/dist/app.apk,https://fastly.jsdelivr.net/gh/LMQ-Star/zhaobiao-map@v2.1/dist/app.apk,https://raw.githubusercontent.com/LMQ-Star/zhaobiao-map/v2.1/dist/app.apk",
-  "apkSha256": "ff3966e503fec11f1444a4e7782febe8b855c518610068165b38de2c45fd4699"
+  "htmlUrl": "https://lmq-star.github.io/zhaobiao-map/dist/app.html,https://fastly.jsdelivr.net/gh/LMQ-Star/zhaobiao-map@v2.2/dist/app.html,https://raw.githubusercontent.com/LMQ-Star/zhaobiao-map/v2.2/dist/app.html",
+  "htmlSha256": "fcd1a6d68dd29a677bc5dc6185d4d625a370cff84fa85e25fa67066d911c6329",
+  "apkUrl": "https://lmq-star.github.io/zhaobiao-map/dist/app.apk,https://fastly.jsdelivr.net/gh/LMQ-Star/zhaobiao-map@v2.2/dist/app.apk,https://raw.githubusercontent.com/LMQ-Star/zhaobiao-map/v2.2/dist/app.apk",
+  "apkSha256": "e3182b98bf7cd0c387dbed35df376ca5f24ebc3c731dfa997dfffeb243f88527"
 }

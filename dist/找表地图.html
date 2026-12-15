@@ -58,6 +58,7 @@ button.wide{width:100%}
 .badge.near{background:#dcfce7;color:#15803d;font-weight:600}
 .badge.pv{background:#fef9c3;color:#854d0e}
 .badge.dev{background:#f3e8ff;color:#7e22ce}
+.badge.hot{background:#fee2e2;color:#b91c1c;font-weight:600}
 .logbox{margin-top:6px;border:1px solid var(--line);border-radius:9px;padding:6px 8px;background:#fafbfc}
 .logrow{display:flex;align-items:center;gap:6px;padding:5px 0;border-bottom:1px solid #f1f3f5;font-size:12.5px;flex-wrap:wrap}
 .logrow:last-child{border-bottom:0}
@@ -82,6 +83,8 @@ button.wide{width:100%}
 .bindbar.on{display:flex}
 .zoomctl{position:fixed;right:10px;bottom:calc(var(--sheet-h) + 16px);z-index:850;display:flex;flex-direction:column;gap:6px}
 .zoomctl button{width:40px;height:40px;padding:0;border-radius:12px;font-size:20px;font-weight:600;line-height:1;box-shadow:0 3px 12px rgba(0,0,0,.18)}
+#btnEye{font-size:17px}
+#btnEye.off{opacity:.55;text-decoration:line-through;background:#f3f4f6}
 .bindtxt{flex:1;font-size:13px;line-height:1.35;color:#374151;min-width:0}
 .bindtxt b{color:#111}
 .bindtxt em{font-style:normal;color:var(--tx2);font-size:12px}
@@ -91,9 +94,10 @@ button.wide{width:100%}
 .sheet.tall{height:76vh}
 .grip{height:26px;display:flex;align-items:center;justify-content:center;flex:none;touch-action:none;cursor:grab}
 .grip:after{content:"";width:38px;height:4px;border-radius:2px;background:#d1d5db}
-.sheet-head{display:flex;align-items:baseline;gap:8px;padding:0 14px 6px;flex:none;touch-action:none;cursor:grab}
+.sheet-head{display:flex;align-items:center;gap:8px;padding:0 14px 6px;flex:none;touch-action:none;cursor:grab}
 .sheet-head span:first-child{font-weight:700;font-size:14.5px}
 .count{color:var(--tx2);font-size:12px}
+.vsel{margin-left:auto;width:auto;max-width:138px;height:28px;padding:0 6px;font-size:12px;border-radius:8px;background:#f3f4f6;border:1px solid var(--line);color:#374151}
 .list{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:0 8px 12px}
 .row{display:flex;gap:9px;align-items:center;padding:9px 8px;border-radius:10px;cursor:pointer}
 .row:active{background:#f1f3f5}
@@ -201,6 +205,7 @@ textarea{min-height:120px;resize:vertical;font-family:ui-monospace,Menlo,monospa
   <div id="crosshair" class="crosshair"><i></i></div>
 
   <div class="zoomctl" id="zoomctl">
+    <button id="btnEye" aria-label="显隐图标" title="隐藏/显示地图图标">👁</button>
     <button id="btnZoomIn" aria-label="放大">＋</button>
     <button id="btnZoomOut" aria-label="缩小">－</button>
   </div>
@@ -215,7 +220,7 @@ textarea{min-height:120px;resize:vertical;font-family:ui-monospace,Menlo,monospa
 
   <section class="sheet" id="sheet">
     <div class="grip" id="grip"></div>
-    <div class="sheet-head"><span id="listTitle">我的用户</span><span class="count" id="listCount"></span></div>
+    <div class="sheet-head"><span id="listTitle">我的用户</span><span class="count" id="listCount"></span><select id="selVillage" class="vsel"></select></div>
     <div class="list" id="list"></div>
   </section>
 
@@ -554,7 +559,7 @@ textarea{min-height:120px;resize:vertical;font-family:ui-monospace,Menlo,monospa
   const open = id => $(id).classList.add('on'), close = id => $(id).classList.remove('on');
   const val = id => ($(id) ? $(id).value.trim() : '');
 
-  const S = { cs: [], tile: 'tdt', tileSet: false, sel: null, q: '', me: null, bind: null, key: null, salt: null, filter: 'all', autoNext: true, locked: true, setupMode: false, popId: null };
+  const S = { cs: [], tile: 'tdt', tileSet: false, sel: null, q: '', me: null, bind: null, key: null, salt: null, filter: 'all', village: '', hidePins: false, autoNext: true, locked: true, setupMode: false, popId: null };
   let idMap = new Map(), houses = [], doneCnt = 0, demoCnt = 0, jobCnt = 0, M = null, DB = null, watchId = null;
   let fbTimer = 0, pTimer = 0, fails = 0, lockUntil = 0, editId = null, parsed = null, kmlPts = null, kmlRes = null, undoSnap = null, phUrls = [], tileUrls = [];
   const DEF_TDT = '68dcb13a157b4056724672180b8b21ea';
@@ -576,14 +581,21 @@ textarea{min-height:120px;resize:vertical;font-family:ui-monospace,Menlo,monospa
   /* 数据统一存 GCJ-02（兼容旧存档与高德路线导航），天地图底图是 CGCS2000/WGS-84，显示与拾取自动互转消除 500m 偏移 */
   const gcj2disp = (lat, lng) => { const w = C.gcj2wgs(lat, lng); return [lng2x(w[1]), lat2y(w[0])]; };
   const norm = c => ({
-    id: c.id || uid(), c: c.c || '', n: c.n || '', u: c.u || '', p: c.p || '', h: c.h || '', a: c.a || '', nt: c.nt || '',
+    id: c.id || uid(), c: c.c || '', n: c.n || '', u: c.u || '', p: c.p || '', h: c.h || '', a: c.a || '', nt: c.nt || '', v: c.v || '',
     d: c.d ? 1 : 0, td: c.td ? 1 : 0, photos: c.photos || 0,
     log: Array.isArray(c.log) ? c.log : [],
     lat: (typeof c.lat === 'number' && isFinite(c.lat)) ? c.lat : null,
     lng: (typeof c.lng === 'number' && isFinite(c.lng)) ? c.lng : null
   });
   const byId = id => idMap.get(id) || null;
-  const cleanCs = () => S.cs.map(({ id, c, n, u, p, h, a, nt, d, td, photos, log, lat, lng }) => ({ id, c, n, u, p, h, a, nt, d, td: td || 0, photos: photos || 0, log: log || [], lat, lng }));
+  const cleanCs = () => S.cs.map(({ id, c, n, u, p, h, a, nt, v, d, td, photos, log, lat, lng }) => ({ id, c, n, u, p, h, a, nt, v: v || '', d, td: td || 0, photos: photos || 0, log: log || [], lat, lng }));
+  function villageOf(c) {
+    if (c.v) return c.v;
+    const m = (c.a || '').match(/([\u4e00-\u9fa5]{1,5}村)/);
+    if (m) return m[1];
+    if (c.h) return c.h;
+    return '未分组';
+  }
   function kindOf(c) {
     const t = (c.n || '') + ' ' + (c.nt || '') + ' ' + (c.a || '');
     return {
@@ -595,12 +607,15 @@ textarea{min-height:120px;resize:vertical;font-family:ui-monospace,Menlo,monospa
 
   function rebuildIndex() {
     idMap.clear(); doneCnt = 0; demoCnt = 0; jobCnt = 0;
-    const g = new Map();
+    const g = new Map(), vMap = new Map();
     for (let i = 0; i < S.cs.length; i++) {
       const c = S.cs[i];
       idMap.set(c.id, c);
       c._k = kindOf(c);
-      c._s = (c.n + c.c + c.u + c.p + c.h + c.a + c.nt + (c.log || []).map(x => x.m).join('')).toLowerCase().replace(/\s/g, '');
+      c._v = villageOf(c);
+      c._rep = (c.log || []).length;
+      vMap.set(c._v, (vMap.get(c._v) || 0) + 1);
+      c._s = (c.n + c.c + c.u + c.p + c.h + c.a + c.nt + c._v + (c.log || []).map(x => x.m).join('')).toLowerCase().replace(/\s/g, '');
       if (c.lat != null && c.lng != null) {
         [c._mx, c._my] = gcj2disp(c.lat, c.lng); doneCnt++;
         if (c.h) { let a = g.get(c.h); if (!a) g.set(c.h, a = []); a.push(c); }
@@ -610,6 +625,13 @@ textarea{min-height:120px;resize:vertical;font-family:ui-monospace,Menlo,monospa
       if (c.td) jobCnt++;
     }
     const cj = $('chipJob'); if (cj) cj.textContent = jobCnt ? ('待办(' + jobCnt + ')') : '待办';
+    const sv = $('selVillage');
+    if (sv) {
+      const vs = [...vMap.entries()].sort((a, b) => b[1] - a[1]);
+      if (S.village && !vMap.has(S.village)) S.village = '';
+      sv.innerHTML = '<option value="">全部村(' + S.cs.length + ')</option>' +
+        vs.map(([k, n]) => '<option value="' + esc(k) + '"' + (S.village === k ? ' selected' : '') + '>' + esc(k) + '(' + n + ')</option>').join('');
+    }
     houses = [];
     g.forEach((arr, h) => {
       if (arr.length < 2) return;
@@ -803,47 +825,61 @@ textarea{min-height:120px;resize:vertical;font-family:ui-monospace,Menlo,monospa
       raf = 0; drawTiles(); if (!ctx) return;
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, W, H);
       const ws = wsFn(), hw = W / 2, hh = H / 2, mp = mpp(), zoomed = z >= 15;
-      for (let i = 0; i < houses.length; i++) {
-        const h = houses[i], sx = hw + (h.mx - cx) * ws, sy = hh + (h.my - cy) * ws, pr = h.r / mp;
+      if (!S.hidePins) for (let i = 0; i < houses.length; i++) {
+        const h = houses[i];
+        if (S.village && h.h !== S.village) continue;
+        const sx = hw + (h.mx - cx) * ws, sy = hh + (h.my - cy) * ws, pr = h.r / mp;
         if (sx + pr < -40 || sx - pr > W + 40 || sy + pr < -40 || sy - pr > H + 40) continue;
         ctx.save(); ctx.beginPath(); ctx.arc(sx, sy, pr, 0, PI * 2);
-        ctx.fillStyle = 'rgba(13,110,253,.06)'; ctx.fill(); ctx.setLineDash([5, 5]); ctx.strokeStyle = 'rgba(13,110,253,.55)'; ctx.lineWidth = 1.2; ctx.stroke(); ctx.restore();
+        ctx.fillStyle = 'rgba(13,110,253,.05)'; ctx.fill(); ctx.setLineDash([4, 4]); ctx.strokeStyle = 'rgba(13,110,253,.45)'; ctx.lineWidth = 1; ctx.stroke(); ctx.restore();
         if (zoomed) {
-          const txt = h.h + ' · ' + h.n + '户'; ctx.font = '11.5px sans-serif';
-          const tw = ctx.measureText(txt).width + 12, lx = sx - tw / 2, ly = sy - pr - 22;
-          ctx.fillStyle = 'rgba(255,255,255,.88)'; ctx.strokeStyle = '#d7dbe0'; ctx.lineWidth = 1;
-          ctx.fillRect(lx, ly, tw, 18); ctx.strokeRect(lx, ly, tw, 18);
-          ctx.fillStyle = '#374151'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(txt, sx, ly + 9);
+          const txt = h.h + ' · ' + h.n + '户'; ctx.font = '11px sans-serif';
+          const tw = ctx.measureText(txt).width + 10, lx = sx - tw / 2, ly = sy - pr - 20;
+          ctx.fillStyle = 'rgba(255,255,255,.86)'; ctx.strokeStyle = '#d7dbe0'; ctx.lineWidth = 1;
+          ctx.fillRect(lx, ly, tw, 17); ctx.strokeRect(lx, ly, tw, 17);
+          ctx.fillStyle = '#374151'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(txt, sx, ly + 8.5);
         }
       }
+      /* 图标按缩放级数自适应缩小，远看精巧不挡图，近看好点按；小眼睛关闭时只留当前选中户 */
       let selC = null;
-      const specials = [], labels = [], showNames = z >= 16.5;
-      ctx.fillStyle = '#0d6efd'; ctx.strokeStyle = '#fff'; ctx.lineWidth = 2;
-      ctx.beginPath();
-      for (let i = 0; i < S.cs.length; i++) {
-        const c = S.cs[i]; if (c._mx == null) continue;
-        if (c.id === S.sel) { selC = c; continue; }
-        const sx = hw + (c._mx - cx) * ws, sy = hh + (c._my - cy) * ws;
-        if (sx < -14 || sx > W + 14 || sy < -14 || sy > H + 14) continue;
-        const k = c._k || {};
-        if (c.td || k.dev || k.pv) { specials.push([c, sx, sy, k]); continue; }
-        ctx.moveTo(sx + 5.5, sy); ctx.arc(sx, sy, 5.5, 0, PI * 2);
-        if (showNames && c.n) labels.push([c.n, sx, sy, 0]);
-      }
-      ctx.fill(); ctx.stroke();
-      /* 特殊点位醒目标色：待办橙色大点 / 变压器紫色方块 / 光伏亮黄黑边 */
+      const pinR = z < 15 ? 3.2 : 4.5, pinW = z < 15 ? 1.2 : 1.6;
+      const specials = [], labels = [], showNames = !S.hidePins && z >= 16.5;
+      if (!S.hidePins) {
+        ctx.fillStyle = '#0d6efd'; ctx.strokeStyle = '#fff'; ctx.lineWidth = pinW;
+        ctx.beginPath();
+        for (let i = 0; i < S.cs.length; i++) {
+          const c = S.cs[i]; if (c._mx == null) continue;
+          if (c.id === S.sel) { selC = c; continue; }
+          if (S.village && c._v !== S.village) continue;
+          const sx = hw + (c._mx - cx) * ws, sy = hh + (c._my - cy) * ws;
+          if (sx < -14 || sx > W + 14 || sy < -14 || sy > H + 14) continue;
+          const k = c._k || {};
+          if (c.td || k.dev || k.pv || (c._rep >= 3)) { specials.push([c, sx, sy, k]); continue; }
+          ctx.moveTo(sx + pinR, sy); ctx.arc(sx, sy, pinR, 0, PI * 2);
+          if (showNames && c.n) labels.push([c.n, sx, sy, 0]);
+        }
+        ctx.fill(); ctx.stroke();
+      } else if (S.sel) selC = byId(S.sel);
+      /* 特殊点位醒目标色：高频故障(修>=3次)红圈预警 / 待办橙点 / 变压器紫方块 / 光伏黄点 */
       for (let i = 0; i < specials.length; i++) {
         const [c, sx, sy, k] = specials[i];
+        if (c._rep >= 3) {
+          ctx.beginPath(); ctx.arc(sx, sy, pinR + 4, 0, PI * 2);
+          ctx.strokeStyle = 'rgba(220,38,38,.85)'; ctx.lineWidth = 2; ctx.stroke();
+        }
         ctx.beginPath();
         if (k.dev) {
-          ctx.fillStyle = '#9333ea'; ctx.strokeStyle = '#fff'; ctx.lineWidth = 2;
-          ctx.fillRect(sx - 6, sy - 6, 12, 12); ctx.strokeRect(sx - 6, sy - 6, 12, 12);
+          const s = pinR + 1;
+          ctx.fillStyle = '#9333ea'; ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.5;
+          ctx.fillRect(sx - s, sy - s, s * 2, s * 2); ctx.strokeRect(sx - s, sy - s, s * 2, s * 2);
         } else if (c.td) {
-          ctx.arc(sx, sy, 7.5, 0, PI * 2); ctx.fillStyle = '#f97316'; ctx.fill(); ctx.strokeStyle = '#fff'; ctx.lineWidth = 2.5; ctx.stroke();
+          ctx.arc(sx, sy, pinR + 1.8, 0, PI * 2); ctx.fillStyle = '#f97316'; ctx.fill(); ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.stroke();
+        } else if (k.pv) {
+          ctx.arc(sx, sy, pinR + 1, 0, PI * 2); ctx.fillStyle = '#facc15'; ctx.fill(); ctx.strokeStyle = '#1f2937'; ctx.lineWidth = 1.6; ctx.stroke();
         } else {
-          ctx.arc(sx, sy, 6.5, 0, PI * 2); ctx.fillStyle = '#facc15'; ctx.fill(); ctx.strokeStyle = '#1f2937'; ctx.lineWidth = 2; ctx.stroke();
+          ctx.arc(sx, sy, pinR + 1, 0, PI * 2); ctx.fillStyle = '#dc2626'; ctx.fill(); ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.8; ctx.stroke();
         }
-        if (showNames && c.n) labels.push([c.n, sx, sy, c.td ? 2 : 1]);
+        if (showNames && c.n) labels.push([c.n, sx, sy, (c.td || c._rep >= 3) ? 2 : 1]);
       }
       /* 放大到 16.5 级以上自动在点旁显示户名（防碰撞抽稀，待办/特殊户优先） */
       if (showNames && labels.length) {
@@ -990,8 +1026,9 @@ textarea{min-height:120px;resize:vertical;font-family:ui-monospace,Menlo,monospa
   function openPop(id) {
     const c = byId(id); if (!c || c.lat == null) return;
     S.popId = id;
-    const k = c._k || kindOf(c);
-    const alerts = (k.warn ? '<div class="warnbar">⚠️ 安全提醒：' + esc(c.nt || c.n) + '</div>' : '') +
+    const k = c._k || kindOf(c), rep = (c.log || []).length;
+    const alerts = (rep >= 3 ? '<div class="warnbar">🔴 重点关注：已维修 ' + rep + ' 次，建议重点排查进户线/空开/表箱！</div>' : (rep === 2 ? '<div class="pvbar">🟠 着重注意：已维修 2 次，留心重复故障</div>' : '')) +
+      (k.warn ? '<div class="warnbar">⚠️ 安全提醒：' + esc(c.nt || c.n) + '</div>' : '') +
       (k.pv ? '<div class="pvbar">☀️ 光伏用户：作业前注意防反送电</div>' : '');
     const rows = [
       c.c && '<b>资产编号</b> ' + esc(c.c), c.u && '<b>用户编号</b> ' + esc(c.u),
@@ -1018,10 +1055,10 @@ textarea{min-height:120px;resize:vertical;font-family:ui-monospace,Menlo,monospa
   function closePop() { S.popId = null; $('pop') && $('pop').classList.remove('on'); }
 
   function filtered() {
-    const nq = S.q.toLowerCase().replace(/\s/g, ''), f = S.filter, out = [];
+    const nq = S.q.toLowerCase().replace(/\s/g, ''), f = S.filter, v = S.village, out = [];
     for (let i = 0; i < S.cs.length; i++) {
       const c = S.cs[i];
-      if ((f === 'todo' && c.lat != null) || (f === 'done' && c.lat == null) || (f === 'job' && !c.td) || (nq && !c._s.includes(nq))) continue;
+      if ((v && c._v !== v) || (f === 'todo' && c.lat != null) || (f === 'done' && c.lat == null) || (f === 'job' && !c.td) || (nq && !c._s.includes(nq))) continue;
       out.push(c);
     }
     if (f !== 'job' && jobCnt) out.sort((a, b) => (b.td || 0) - (a.td || 0));
@@ -1044,7 +1081,9 @@ textarea{min-height:120px;resize:vertical;font-family:ui-monospace,Menlo,monospa
     for (let i = 0, cap = Math.min(arr.length, LIST_CAP); i < cap; i++) {
       const c = arr[i], k = c._k || {}, near = S.me && isFinite(c._d) && c._d <= 50;
       const d = (S.me && isFinite(c._d)) ? C.fmtDist(c._d) : '';
-      const tags = (c.td ? ' <span class="badge job">待办</span>' : '') + (near ? ' <span class="badge near">就在身边</span>' : '') +
+      const tags = (c.td ? ' <span class="badge job">待办</span>' : '') +
+        (c._rep >= 3 ? ' <span class="badge hot">重点·修' + c._rep + '次</span>' : (c._rep === 2 ? ' <span class="badge job">修2次</span>' : '')) +
+        (near ? ' <span class="badge near">就在身边</span>' : '') +
         (k.pv ? ' <span class="badge pv">光伏</span>' : '') + (k.dev ? ' <span class="badge dev">设备</span>' : '') +
         (c.d ? ' <span class="badge">示例</span>' : '');
       html += '<div class="row' + (S.sel === c.id ? ' sel' : '') + '" data-id="' + c.id + '"><div style="min-width:0"><div class="nm">' +
@@ -1273,11 +1312,12 @@ textarea{min-height:120px;resize:vertical;font-family:ui-monospace,Menlo,monospa
   function openDetail(id) {
     const c = byId(id); if (!c) return;
     editId = id; $('dTitle').textContent = c.n || '用户详情';
-    const k = c._k || kindOf(c);
+    const k = c._k || kindOf(c), rep = (c.log || []).length;
     const td = new Date(), pd = n => ('0' + n).slice(-2), todayStr = td.getFullYear() + '-' + pd(td.getMonth() + 1) + '-' + pd(td.getDate());
-    $('dBody').innerHTML = (k.warn ? '<div class="warnbar">⚠️ 安全提醒：' + esc(c.nt || c.n) + '</div>' : '') +
+    $('dBody').innerHTML = (rep >= 3 ? '<div class="warnbar">🔴 重点关注：已维修 ' + rep + ' 次，建议重点排查！</div>' : (rep === 2 ? '<div class="pvbar">🟠 着重注意：已维修 2 次</div>' : '')) +
+      (k.warn ? '<div class="warnbar">⚠️ 安全提醒：' + esc(c.nt || c.n) + '</div>' : '') +
       (k.pv ? '<div class="pvbar">☀️ 光伏用户：作业前注意防反送电</div>' : '') +
-      fld('户名', 'e_n', c.n) + fld('电话', 'e_p', c.p, 'tel') + fld('资产编号', 'e_c', c.c) + fld('用户编号', 'e_u', c.u) + fld('大屋 / 院子', 'e_h', c.h) + fld('地址', 'e_a', c.a) +
+      fld('户名', 'e_n', c.n) + fld('所属村 / 文件夹（留空自动按地址分）', 'e_v', c.v) + fld('电话', 'e_p', c.p, 'tel') + fld('资产编号', 'e_c', c.c) + fld('用户编号', 'e_u', c.u) + fld('大屋 / 院子', 'e_h', c.h) + fld('地址', 'e_a', c.a) +
       '<div class="field"><label>备注（表箱在哪儿、几楼、狗凶、有光伏、老人独居…）</label><textarea id="e_nt" style="min-height:60px;font-family:inherit;font-size:14px">' + esc(c.nt) + '</textarea></div>' +
       '<div class="field"><label>照片 <span style="float:right;color:#374151"><input type="checkbox" id="chkWm" style="width:auto;vertical-align:middle"' + (USE_WM ? ' checked' : '') + '> 拍照加工作水印</span></label><div class="phs" id="phBox"></div></div>' +
       '<div class="field"><label>维修流水账（默认今天，点日期可改）</label><div class="logbox" id="logBox"></div>' +
@@ -1295,7 +1335,7 @@ textarea{min-height:120px;resize:vertical;font-family:ui-monospace,Menlo,monospa
   }
   function saveDetail() {
     const c = byId(editId); if (!c) return;
-    Object.assign(c, { n: val('e_n'), p: val('e_p'), c: val('e_c'), u: val('e_u'), h: val('e_h'), a: val('e_a'), nt: val('e_nt') });
+    Object.assign(c, { n: val('e_n'), v: val('e_v'), p: val('e_p'), c: val('e_c'), u: val('e_u'), h: val('e_h'), a: val('e_a'), nt: val('e_nt') });
     rebuildIndex(); persist(); renderList(); M.draw(); revokePh(); close('mDetail'); toast('已保存');
   }
   function doParse() {
@@ -1663,6 +1703,12 @@ textarea{min-height:120px;resize:vertical;font-family:ui-monospace,Menlo,monospa
     $('btnBindCancel').onclick = () => { closeBind(); M.draw(); }; $('btnBindOk').onclick = () => confirmBind(false);
     $('btnBindHouse').onclick = () => confirmBind(true);
     $('btnZoomIn').onclick = () => M && M.zoomBy(1); $('btnZoomOut').onclick = () => M && M.zoomBy(-1);
+    $('btnEye').onclick = () => {
+      S.hidePins = !S.hidePins; $('btnEye').classList.toggle('off', S.hidePins);
+      if (S.hidePins) closePop();
+      M && M.draw(); toast(S.hidePins ? '已隐藏地图图标，方便看清卫星图' : '已恢复显示全部图标', 1800);
+    };
+    $('selVillage').onchange = () => { S.village = $('selVillage').value; renderList(); M && M.draw(); };
     $('btnUseMe').onclick = () => {
       if (!S.me || !S.bind) return;
       S.bind.from = { lat: S.me.lat, lng: S.me.lng }; M.setView(S.me.lat, S.me.lng, Math.max(M.getZoom(), 18));

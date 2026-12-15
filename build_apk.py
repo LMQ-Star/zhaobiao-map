@@ -116,7 +116,7 @@ def main():
     # 7. 自动生成热更新 / 整包更新清单 dist/version.json（指向版本 tag 避免 CDN 旧缓存，SHA-256 100% 匹配）
     sha = lambda p: hashlib.sha256(open(p, 'rb').read()).hexdigest()
     repo = 'LMQ-Star/zhaobiao-map'
-    web_ver = '2.1'
+    web_ver = '2.2'
     ref = 'v' + web_ver
     mirrors = lambda f: ','.join([
         f'https://lmq-star.github.io/zhaobiao-map/dist/{f}',
@@ -127,7 +127,7 @@ def main():
         'webVer': web_ver,
         'apkCode': 7,
         'apkName': '1.5.3',
-        'notes': ['维修流水账默认填好今天日期，点日期可随时修改补记', '每条维修记录右边可直接点 📷 拍照留底，自动打工作水印并显示缩略图'],
+        'notes': ['新增「按村/文件夹」自动分组筛选，列表和地图可只看某一个村', '右下角新增「👁 小眼睛」一键隐藏/显示地图图标，看卫星图找路不遮挡', '地图圆点按缩放级别自动变小变精致，不再糊成一团挡屋顶', '按维修次数自动分级提醒：修过2次标橙色注意，修过3次以上画红圈标红重点关注'],
         'htmlUrl': mirrors('app.html'),
         'htmlSha256': sha(os.path.join(DIST, 'app.html')),
         'apkUrl': mirrors('app.apk'),

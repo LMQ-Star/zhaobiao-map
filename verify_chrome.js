@@ -97,9 +97,9 @@ async function connectCDP(port) {
     ok('显示 12 户示例数据', await cdp.ev(`list.innerHTML.includes('张春生') && /\\d+ \\/ 12 户已定位/.test(listCount.textContent)`));
     ok('原生 Canvas 地图就绪', await cdp.ev(`!!document.querySelector('#map canvas') && document.querySelector('#map canvas').width > 0`));
     ok('默认天地图影像底图（含内置TK）', await cdp.ev(`btnLayer.textContent.includes('影像') && document.querySelectorAll('#map img[src*="img_w"][src*="68dcb13a157b4056724672180b8b21ea"]').length > 0`));
-    // 单手 +/- 缩放测试
-    const zCheck = await cdp.ev(`(() => { const w0 = document.querySelector('#map img')?.src; btnZoomIn.click(); btnZoomOut.click(); return !!w0; })()`);
-    ok('单手 + / - 缩放按钮可用', zCheck);
+    // 单手 +/- 缩放 & 小眼睛显隐 & 按村文件夹筛选测试
+    const zCheck = await cdp.ev(`(() => { const w0 = document.querySelector('#map img')?.src; btnZoomIn.click(); btnZoomOut.click(); btnEye.click(); const off = btnEye.classList.contains('off'); btnEye.click(); return !!w0 && off && !btnEye.classList.contains('off') && selVillage.options.length > 2; })()`);
+    ok('单手缩放、小眼睛显隐与按村文件夹筛选可用', zCheck);
 
     // 面板拖动
     const sheetRes = await cdp.ev(`(() => {
