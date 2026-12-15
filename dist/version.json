@@ -1,14 +1,15 @@
 {
-  "webVer": "3.2",
+  "webVer": "3.3",
   "apkCode": 7,
   "apkName": "1.5.3",
   "notes": [
-    "堵死导入乱码坑：点右上角「导入」如果不小心选了奥维 KML/KMZ/GPX 文件，会自动识别并转到奥维标点导入，不再解析出几百条 XML 乱码",
-    "「导入」弹窗内直接新增「切到奥维 KML 导入」快捷入口，不用再去更多里找",
-    "多选模式下「全选」按钮改为醒目蓝色，切换「待定位 / 已定位 / 按村」筛选时全选计数实时同步"
+    "新增「🎬 演示模式」实时切换开关（入口在「更多 → 常用工具」第一项，空名单时用户页也有快捷按钮）",
+    "开启演示模式瞬间加载 48 户硫市镇周边模拟数据（含公变紫方块、光伏黄点、恶犬提醒、高频故障修3次红圈预警、2户今日待办报修和历史维修账），方便随时给同事或领导展示全套功能",
+    "演示模式与真实数据完全隔离，演示期间怎么改、怎么删、怎么标点都不会污染你的真实台账",
+    "点顶部橙色条「切回正式」一秒还原你的真实数据"
   ],
-  "htmlUrl": "https://lmq-star.github.io/zhaobiao-map/dist/app.html,https://fastly.jsdelivr.net/gh/LMQ-Star/zhaobiao-map@v3.2/dist/app.html,https://raw.githubusercontent.com/LMQ-Star/zhaobiao-map/v3.2/dist/app.html",
-  "htmlSha256": "3522c88ec6c008c260354e99dd8fd7430f48112a80cf0c9c7b3813c526c02bac",
-  "apkUrl": "https://lmq-star.github.io/zhaobiao-map/dist/app.apk,https://fastly.jsdelivr.net/gh/LMQ-Star/zhaobiao-map@v3.2/dist/app.apk,https://raw.githubusercontent.com/LMQ-Star/zhaobiao-map/v3.2/dist/app.apk",
-  "apkSha256": "da4514f52d1ae1532991ec6ca4f1af3491716941db83b09999011ad0e4d70502"
+  "htmlUrl": "https://lmq-star.github.io/zhaobiao-map/dist/app.html,https://fastly.jsdelivr.net/gh/LMQ-Star/zhaobiao-map@v3.3/dist/app.html,https://raw.githubusercontent.com/LMQ-Star/zhaobiao-map/v3.3/dist/app.html",
+  "htmlSha256": "c76f0cb9b98c01e7dde95b89435b2f5464f29055175fcb9a1d54fc8966df18c6",
+  "apkUrl": "https://lmq-star.github.io/zhaobiao-map/dist/app.apk,https://fastly.jsdelivr.net/gh/LMQ-Star/zhaobiao-map@v3.3/dist/app.apk,https://raw.githubusercontent.com/LMQ-Star/zhaobiao-map/v3.3/dist/app.apk",
+  "apkSha256": "e9a76ae23016c9d38efa889ff7a979144cb68dd982bf7df6796dc87fe98be4ee"
 }

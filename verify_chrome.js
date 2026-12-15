@@ -202,6 +202,21 @@ async function connectCDP(port) {
     })()`);
     ok('点列表户名直接打开资料改名，点定位栏直接进地图选点', editFlow.ok, JSON.stringify(editFlow));
 
+    // 演示模式实时切换（零污染真实数据）
+    const dmRes = await cdp.ev(`(() => {
+      const before = document.querySelectorAll('#list .row').length;
+      btnMore.click();
+      document.querySelector('[data-act="demoMode"]').click();
+      const onBar = dmbar.classList.contains('on');
+      tabUsers.click();
+      const demoCntNow = document.querySelectorAll('#list .row').length;
+      dmExit.click();
+      const offBar = !dmbar.classList.contains('on');
+      const after = document.querySelectorAll('#list .row').length;
+      return { before, onBar, demoCntNow, offBar, after };
+    })()`);
+    ok('演示模式可实时切换且退出后完整还原真实数据', dmRes.onBar && dmRes.demoCntNow === 48 && dmRes.offBar && dmRes.after === dmRes.before, JSON.stringify(dmRes));
+
     // 批量多选：全选 / 批量改村 / 取消多选
     const batchRes = await cdp.ev(`(() => {
       tabUsers.click();

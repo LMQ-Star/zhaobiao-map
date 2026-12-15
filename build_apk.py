@@ -116,7 +116,7 @@ def main():
     # 7. 自动生成热更新 / 整包更新清单 dist/version.json（指向版本 tag 避免 CDN 旧缓存，SHA-256 100% 匹配）
     sha = lambda p: hashlib.sha256(open(p, 'rb').read()).hexdigest()
     repo = 'LMQ-Star/zhaobiao-map'
-    web_ver = '3.2'
+    web_ver = '3.3'
     ref = 'v' + web_ver
     mirrors = lambda f: ','.join([
         f'https://lmq-star.github.io/zhaobiao-map/dist/{f}',
@@ -127,7 +127,7 @@ def main():
         'webVer': web_ver,
         'apkCode': 7,
         'apkName': '1.5.3',
-        'notes': ['堵死导入乱码坑：点右上角「导入」如果不小心选了奥维 KML/KMZ/GPX 文件，会自动识别并转到奥维标点导入，不再解析出几百条 XML 乱码', '「导入」弹窗内直接新增「切到奥维 KML 导入」快捷入口，不用再去更多里找', '多选模式下「全选」按钮改为醒目蓝色，切换「待定位 / 已定位 / 按村」筛选时全选计数实时同步'],
+        'notes': ['新增「🎬 演示模式」实时切换开关（入口在「更多 → 常用工具」第一项，空名单时用户页也有快捷按钮）', '开启演示模式瞬间加载 48 户硫市镇周边模拟数据（含公变紫方块、光伏黄点、恶犬提醒、高频故障修3次红圈预警、2户今日待办报修和历史维修账），方便随时给同事或领导展示全套功能', '演示模式与真实数据完全隔离，演示期间怎么改、怎么删、怎么标点都不会污染你的真实台账', '点顶部橙色条「切回正式」一秒还原你的真实数据'],
         'htmlUrl': mirrors('app.html'),
         'htmlSha256': sha(os.path.join(DIST, 'app.html')),
         'apkUrl': mirrors('app.apk'),

@@ -7,8 +7,8 @@
   const open = id => $(id).classList.add('on'), close = id => $(id).classList.remove('on');
   const val = id => ($(id) ? $(id).value.trim() : '');
 
-  const S = { cs: [], tile: 'tdt', tileSet: false, sel: null, q: '', me: null, bind: null, key: null, salt: null, filter: 'all', village: '', hidePins: false, autoNext: true, locked: true, setupMode: false, popId: null, tab: 'map', batch: false, picked: new Set() };
-  let idMap = new Map(), houses = [], doneCnt = 0, demoCnt = 0, jobCnt = 0, M = null, DB = null, watchId = null;
+  const S = { cs: [], tile: 'tdt', tileSet: false, sel: null, q: '', me: null, bind: null, key: null, salt: null, filter: 'all', village: '', hidePins: false, autoNext: true, locked: true, setupMode: false, popId: null, tab: 'map', batch: false, picked: new Set(), demoMode: false };
+  let idMap = new Map(), houses = [], doneCnt = 0, demoCnt = 0, jobCnt = 0, M = null, DB = null, watchId = null, realSnap = null;
   let fbTimer = 0, pTimer = 0, fails = 0, lockUntil = 0, editId = null, editDraft = null, logId = null, logFinishMode = false, jobEditId = null, parsed = null, kmlPts = null, kmlRes = null, undoSnap = null, phUrls = [], tileUrls = [];
   const DEF_TDT = '68dcb13a157b4056724672180b8b21ea';
   const DEF_JTAGS = ['跳闸合不上', '家里停电', '表箱故障', '电压偏低', '换表/装表', '进户线隐患'];
@@ -164,7 +164,64 @@
   const readVault = () => { try { return JSON.parse(localStorage.getItem(VK) || 'null'); } catch (e) { return null; } };
   const readPlain = () => { try { return JSON.parse(localStorage.getItem(PK) || 'null'); } catch (e) { return null; } };
   const snapData = () => ({ cs: cleanCs(), tile: S.tile, tileSet: S.tileSet, filter: S.filter, autoNext: S.autoNext });
+  function makeDemoSuite() {
+    const groups = [
+      ['硫市居委会', '富民路片区', 26.7068, 112.4632],
+      ['东冲村', '东冲屋场', 26.7095, 112.4675],
+      ['富贵塘村', '富贵塘组', 26.7042, 112.4601],
+      ['古山村', '古山屋场', 26.7118, 112.4610]
+    ];
+    const names = ['张建国', '刘美华', '王云江', '李桂英', '周长庚', '陈锦清', '罗德贵', '唐立军', '谢先良', '贺玉兰', '龙志刚(有光伏)', '阳春生'];
+    const out = [];
+    groups.forEach(([v, h, la0, ln0], gi) => {
+      out.push(norm({ n: v.replace(/村|居委会/, '') + '公变', v, h, a: '硫市镇' + v + h + '台区', lat: +(la0 + 0.0002).toFixed(6), lng: +(ln0 + 0.0002).toFixed(6), nt: '200kVA公变，检修先断跌落保险', d: 1 }));
+      for (let i = 0; i < 11; i++) {
+        const idx = gi * 11 + i, ang = i * 1.15, rad = 0.0004 + (i % 4) * 0.00035;
+        const noLoc = i === 10;
+        const c = norm({
+          c: '4304210000' + String(1001 + idx).padStart(6, '0'),
+          u: '100234' + String(1001 + idx),
+          n: names[(idx) % names.length] + (gi && i === 0 ? (gi + 1) : ''),
+          p: i % 3 === 2 ? '' : ('1387340' + String(1001 + idx)),
+          v, h, a: '硫市镇' + v + h + (i + 1) + '号', d: 1,
+          lat: noLoc ? null : +(la0 + Math.sin(ang) * rad).toFixed(6),
+          lng: noLoc ? null : +(ln0 + Math.cos(ang) * rad).toFixed(6)
+        });
+        if (idx === 0) { c.td = 1; c.tdm = '总开关合不上，家里跳闸'; c.tdt = '今天 08:20'; }
+        if (idx === 12) { c.td = 1; c.tdm = '电表黑屏，排查进户线'; c.tdt = '今天 09:10'; }
+        if (idx === 1) c.log = [{ id: 'dl1', t: '12-10 14:20', m: '紧固表尾线', ph: 0 }, { id: 'dl2', t: '11-22 09:15', m: '更换63A空开', ph: 0 }, { id: 'dl3', t: '10-08 16:40', m: '表箱进水处理', ph: 0 }];
+        if (idx === 10) c.nt = '屋顶光伏，作业前注意防反送电';
+        if (idx === 3) c.nt = '院里有恶犬，进门先喊人';
+        out.push(c);
+      }
+    });
+    return out;
+  }
+  function toggleDemoMode(on) {
+    if (!!on === S.demoMode) return;
+    closePop(); closeBind(); setBatch(false);
+    if (on) {
+      realSnap = { cs: cleanCs(), sel: S.sel, village: S.village, filter: S.filter };
+      S.demoMode = true; S.cs = makeDemoSuite(); S.sel = null; S.village = ''; S.filter = 'all';
+      $('dmbar') && $('dmbar').classList.add('on');
+      rebuildIndex(); syncChips(); renderList(); renderMore();
+      const lls = S.cs.filter(c => c.lat != null).map(c => [c.lat, c.lng]);
+      if (M && lls.length) M.fitBounds(lls);
+      switchTab('map');
+      toast('已进入「演示模式」（48户模拟数据），随便操作不会影响真实数据', 3200);
+    } else {
+      S.demoMode = false;
+      $('dmbar') && $('dmbar').classList.remove('on');
+      if (realSnap) {
+        S.cs = realSnap.cs.map(norm); S.sel = realSnap.sel; S.village = realSnap.village; S.filter = realSnap.filter;
+        realSnap = null;
+      }
+      rebuildIndex(); syncChips(); renderList(); renderMore(); M && M.draw();
+      toast('已退出演示模式，恢复你的真实数据', 2600);
+    }
+  }
   function persistNow() {
+    if (S.demoMode) return Promise.resolve();
     if (S.key) {
       return C.seal(S.key, snapData()).then(box => {
         localStorage.setItem(VK, JSON.stringify({ v: 2, salt: S.salt, box }));
@@ -583,7 +640,7 @@
     $('listTitle').textContent = S.q ? '搜索结果' : (S.filter === 'job' ? '今日待办' : S.filter === 'todo' ? '待定位' : (S.filter === 'done' ? '已定位' : '我的用户'));
     $('listCount').textContent = S.q ? (arr.length + ' 户') : (S.filter === 'job' ? (jobCnt + ' 户待修') : (doneCnt + ' / ' + total + ' 户已定位' + (demoCnt ? '（含示例）' : '')));
     if (!arr.length) {
-      $('list').innerHTML = '<div class="empty">' + (S.q ? ('没找到「' + esc(S.q) + '」<br><button class="primary" id="emptyAdd" style="margin-top:10px">＋ 立即新建「' + esc(S.q) + '」档案</button>') : (S.filter === 'job' ? '今天还没有待办报修。<br>搜到用户后点「+待办」就能串成路线。' : (total ? '没有符合的用户。<br>换个关键字，或点上面的「全部」。' : '当前名单为空，已准备好正式使用！<div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:12px"><button class="primary" id="emptyKml">📥 从奥维导入(KML)</button><button id="emptyImp">📄 导入表格</button><button id="emptyNew">＋ 手工新建</button></div>'))) + '</div>';
+      $('list').innerHTML = '<div class="empty">' + (S.q ? ('没找到「' + esc(S.q) + '」<br><button class="primary" id="emptyAdd" style="margin-top:10px">＋ 立即新建「' + esc(S.q) + '」档案</button>') : (S.filter === 'job' ? '今天还没有待办报修。<br>搜到用户后点「+待办」就能串成路线。' : (total ? '没有符合的用户。<br>换个关键字，或点上面的「全部」。' : '当前名单为空，已准备好正式使用！<div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:12px"><button class="primary" id="emptyKml">📥 从奥维导入(KML)</button><button id="emptyImp">📄 导入表格</button><button id="emptyNew">＋ 手工新建</button><button id="emptyDemo">🎬 开演示看效果</button></div>'))) + '</div>';
       return;
     }
     let html = demoCnt ? '<div class="demobar"><span>这是<b>示例数据</b>（衡南县硫市镇，人名虚构、位置示意）</span><button id="demoClear">一键清掉</button></div>' : '';
@@ -1237,6 +1294,7 @@
     const mg = t => '<div class="mgrp">' + t + '</div>';
     $('moreBody').innerHTML = '<div class="tip">共 <b>' + S.cs.length + '</b> 户，已定位 <b>' + doneCnt + '</b> 户，待定位 <b>' + (S.cs.length - doneCnt) + '</b> 户。</div>' +
       mg('常用工具') + '<div class="mcard">' +
+      mi('demoMode', '🎬 演示模式（实时切换）', S.demoMode ? '已开启 · 点此立刻切回你的真实数据' : '已关闭 · 点此加载48户模拟数据演示，不动真实数据') +
       mi('allLogs', '维修流水账汇总', '按时间看全部维修记录，支持导出 Excel/CSV') +
       mi('inkml', '从奥维导入标注（KML）', '把奥维里标好的点搬过来，自动分栏归村') +
       mi('impTbl', '导入用户名单（表格/CSV）', '把内网导出的表格批量导进来') +
@@ -1266,6 +1324,7 @@
     const it = e.target.closest && e.target.closest('.menu-item'); if (!it) return;
     const act = it.getAttribute('data-act');
     if (act === 'lock') return lockNow();
+    if (act === 'demoMode') return toggleDemoMode(!S.demoMode);
     if (act === 'allLogs') return openAllLogs();
     if (act === 'impTbl') { $('impPrev').style.display = 'none'; $('impText').value = ''; parsed = null; return open('mImport'); }
     if (act === 'secure') {
@@ -1419,6 +1478,7 @@
       if (e.target && e.target.id === 'emptyKml') { kmlPts = kmlRes = null; $('kmlPrev').style.display = $('kmlHint').style.display = 'none'; $('kmlFile').value = ''; return open('mKml'); }
       if (e.target && e.target.id === 'emptyImp') { $('impPrev').style.display = 'none'; $('impText').value = ''; parsed = null; return open('mImport'); }
       if (e.target && e.target.id === 'emptyNew') return openDetail(null, null);
+      if (e.target && e.target.id === 'emptyDemo') return toggleDemoMode(true);
       const dnBtn = e.target.closest && e.target.closest('button[data-done]');
       if (dnBtn) { e.stopPropagation(); return openLog(dnBtn.getAttribute('data-done'), true); }
       const jeBtn = e.target.closest && e.target.closest('[data-jedit]');
@@ -1453,6 +1513,7 @@
     });
     $('btnLayer').onclick = cycleTile; $('btnLoc').onclick = locateMe;
     $('btnBatch').onclick = () => setBatch(!S.batch);
+    $('dmExit').onclick = () => toggleDemoMode(false);
     $('bAll').onclick = () => {
       const arr = filtered(), allSel = arr.length > 0 && arr.every(c => S.picked.has(c.id));
       if (allSel) arr.forEach(c => S.picked.delete(c.id)); else arr.forEach(c => S.picked.add(c.id));
