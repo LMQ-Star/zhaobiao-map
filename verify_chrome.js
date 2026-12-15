@@ -71,7 +71,7 @@ async function connectCDP(port) {
     await cdp.send('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 2, mobile: true });
     // 拦截外部瓦片请求避免离线波动，但保留 img src 供断言
     await cdp.send('Network.enable');
-    await cdp.send('Network.setBlockedURLs', { urls: ['*://*.is.autonavi.com/*', '*://*.tianditu.gov.cn/*'] });
+    await cdp.send('Network.setBlockedURLs', { urls: ['*://*.is.autonavi.com/*', '*://*.tianditu.gov.cn/*', '*://wttr.in/*'] });
     cdp.on(m => {
       if (m.method === 'Runtime.exceptionThrown') errors.push(m.params.exceptionDetails.text + ' ' + (m.params.exceptionDetails.exception?.description || ''));
     });
@@ -187,11 +187,17 @@ async function connectCDP(port) {
     await sleep(250);
     ok('同大屋一键批量定位（东冲 2 户一次定完）', houseRes.ok && houseRes.done.includes('9 / 12'), JSON.stringify(houseRes));
 
-    // 详情弹窗编辑
+    // 详情弹窗编辑 + 维修流水账 + 水印开关 + 待办串点
+    await cdp.ev(`MM.toggleJob(${JSON.stringify(todoId)})`);
+    await sleep(100);
+    ok('加入今日待办后胶囊计数更新', await cdp.ev(`chipJob.textContent.includes('1')`));
     await cdp.ev(`MM.edit(${JSON.stringify(todoId)})`);
     await sleep(150);
-    ok('详情弹窗打开', await cdp.ev(`mDetail.classList.contains('on') && !!document.getElementById('e_c')`));
-    await cdp.ev(`document.getElementById('e_nt').value='表箱在墙角，狗凶'; dSave.click();`);
+    ok('详情弹窗打开且含水印开关与维修流水账', await cdp.ev(`mDetail.classList.contains('on') && !!document.getElementById('chkWm') && !!document.getElementById('logInp')`));
+    await cdp.ev(`document.getElementById('logInp').value='换了63A空开'; document.getElementById('logAdd').click();`);
+    await sleep(100);
+    ok('维修流水账记一笔成功', await cdp.ev(`document.getElementById('logBox').textContent.includes('换了63A空开')`));
+    await cdp.ev(`document.getElementById('e_nt').value='表箱在墙角，狗凶，有光伏'; dSave.click();`);
     await sleep(150);
     ok('保存详情关闭', await cdp.ev(`!mDetail.classList.contains('on')`));
 

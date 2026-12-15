@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#f5f6f7">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' data: blob: https://*.tianditu.gov.cn; connect-src https://*.tianditu.gov.cn; font-src 'self' data:; media-src blob:">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' data: blob: https://*.tianditu.gov.cn; connect-src https://*.tianditu.gov.cn https://wttr.in; font-src 'self' data:; media-src blob:">
 <title>找表地图</title>
 <style>/*APP_CSS*/</style>
 </head>
@@ -35,6 +35,7 @@
     <button id="btnClear">✕</button>
     <div class="chips">
       <button class="chip on" data-f="all">全部</button>
+      <button class="chip" data-f="job" id="chipJob">待办</button>
       <button class="chip" data-f="todo">待定位</button>
       <button class="chip" data-f="done">已定位</button>
       <span class="chipsplit"></span>
@@ -43,6 +44,7 @@
       <button id="btnImport" class="chip">导入</button>
       <button id="btnMore" class="chip">⋮</button>
     </div>
+    <div id="wbar" class="wbar"></div>
   </header>
 
   <div id="crosshair" class="crosshair"><i></i></div>
@@ -142,7 +144,7 @@
   </div>
 </div>
 
-<div class="mask" id="mZoom" style="background:rgba(0,0,0,.88);padding:8px"><img id="zoomImg" class="zimg"></div>
+<div class="mask" id="mZoom" style="background:rgba(0,0,0,.88);padding:8px;flex-direction:column;gap:10px"><img id="zoomImg" class="zimg"><button id="zoomSave" class="primary" style="height:36px;padding:0 18px">保存图片到手机</button></div>
 <input type="file" id="camPick" accept="image/*" capture="environment" style="display:none">
 
 <script>/*CORE_JS*/</script>
