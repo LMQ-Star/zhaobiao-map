@@ -594,7 +594,7 @@
       (k.warn ? '<div class="warnbar">⚠️ 安全提醒：' + esc(c.nt || c.n) + '</div>' : '') +
       (k.pv ? '<div class="pvbar">☀️ 光伏用户：作业前注意防反送电</div>' : '');
     const rows = [
-      c.v && '<b>台区/村</b> ' + esc(c.v), c.o && '<b>责任人</b> ' + esc(c.o),
+      c.v && '<b>台区/村</b> ' + esc(c.v),
       c.c && '<b>电能表号</b> ' + esc(c.c), c.u && '<b>用户编号</b> ' + esc(c.u),
       c.p && '<b>电话</b> <a href="tel:' + esc(c.p.replace(/\D/g, '')) + '">' + esc(c.p) + '</a>',
       c.h && '<b>大屋</b> ' + esc(c.h), c.a && esc(c.a), c.nt && '<b>备注</b> ' + esc(c.nt),
@@ -673,7 +673,7 @@
           (S.batch ? '<span class="bchk' + (pk ? ' on' : '') + '">' + (pk ? '✓' : '') + '</span>' : '') +
           '<div style="min-width:0;flex:1"><div class="nm">' +
           esc(c.n || '(未命名 · 点此改名)') + tags + '</div><div class="sub">' + esc([c.v, c.h, c.a].filter(Boolean).join(' · ') || '未填地址') +
-          '</div>' + ((c.c || c.u || c.o) ? '<div class="sub">' + esc([c.c && ('表号 ' + c.c), c.u && ('户号 ' + c.u), c.o].filter(Boolean).join(' · ')) + '</div>' : '') + '</div>' + (d ? '<div class="dist">' + d + '</div>' : '') + '</div>' +
+          '</div>' + ((c.c || c.u) ? '<div class="sub">' + esc([c.c && ('表号 ' + c.c), c.u && ('户号 ' + c.u)].filter(Boolean).join(' · ')) + '</div>' : '') + '</div>' + (d ? '<div class="dist">' + d + '</div>' : '') + '</div>' +
           (S.batch ? '' : '<div class="row-acts">' +
           (c.lat != null ? '<button class="rbtn nav" data-go="' + c.id + '">🧭 导航</button><button class="rbtn" data-jump="' + c.id + '">🗺️ 地图</button>' : '<button class="rbtn todo" data-bind="' + c.id + '">📍 选位置</button>') +
           '<button class="rbtn call' + (tel ? '' : ' empty') + '" data-call="' + c.id + '">' + (tel ? '📞 电话' : '📞 填电话') + '</button>' +
@@ -1034,9 +1034,9 @@
       (k.pv ? '<div class="pvbar">☀️ 光伏用户：作业前注意防反送电</div>' : '') +
       (isNew ? '' : '<div class="dquick"><button type="button" id="dqCall" class="' + (telNum ? 'dq-call' : '') + '">' + (telNum ? '📞 拨打电话' : '📞 补填电话') + '</button><button type="button" id="dqCam">📷 拍表箱照</button><button type="button" id="dqLog">🛠️ 维修账' + (rep ? '(' + rep + ')' : '') + '</button></div>') +
       '<div class="fgrid">' + fld('用户名称（必填）', 'e_n', c.n) + fld('台区名称 / 所属村', 'e_v', c.v) + '</div>' +
-      '<div class="fgrid">' + fld('联系电话', 'e_p', c.p, 'tel') + fld('催费责任人', 'e_o', c.o) + '</div>' +
+      '<div class="fgrid">' + fld('联系电话', 'e_p', c.p, 'tel') + fld('大屋 / 院子', 'e_h', c.h) + '</div>' +
       '<div class="fgrid">' + fld('电能表号 / 资产编号', 'e_c', c.c) + fld('用户编号', 'e_u', c.u) + '</div>' +
-      '<div class="fgrid">' + fld('大屋 / 院子', 'e_h', c.h) + fld('地址（选完位置自动填）', 'e_a', c.a) + '</div>' +
+      fld('地址（选完位置自动填）', 'e_a', c.a) +
       '<div class="field"><label>长期备注（表箱在哪儿、几楼、狗凶、有光伏、老人独居…）</label><textarea id="e_nt" style="min-height:58px;font-family:inherit;font-size:14px">' + esc(c.nt) + '</textarea></div>' +
       (isNew ? '' : '<div class="field"><label>表箱 / 房屋照片 <span style="float:right;color:#374151"><input type="checkbox" id="chkWm" style="width:auto;vertical-align:middle"' + (USE_WM ? ' checked' : '') + '> 拍照加工作水印</span></label><div class="phs" id="phBox"></div></div>') +
       '<div class="locpick" id="dLocPick"><div><span id="dCoord">' + (c.lat == null ? '📍 地图位置：还没选' : '📍 地图位置：已选好（' + c.lat.toFixed(5) + ', ' + c.lng.toFixed(5) + '）') + '</span><small>' + (c.lat == null ? '点这里直接去地图上选位置 ›' : '点这里去地图调整位置 ›') + '</small></div>' +
@@ -1096,7 +1096,7 @@
     if (!c) return null;
     const nm = val('e_n');
     if (!editId && !nm && !val('e_p') && !val('e_c') && !val('e_a')) { toast('至少填一下户名或电话'); return null; }
-    Object.assign(c, { n: nm, v: val('e_v'), o: val('e_o'), p: val('e_p'), c: val('e_c'), u: val('e_u'), h: val('e_h'), a: val('e_a'), nt: val('e_nt') });
+    Object.assign(c, { n: nm, v: val('e_v'), p: val('e_p'), c: val('e_c'), u: val('e_u'), h: val('e_h'), a: val('e_a'), nt: val('e_nt') });
     if (!editId) { S.cs.unshift(c); editId = c.id; editDraft = null; }
     rebuildIndex(); persist(); renderList(); M.draw();
     if (!keepOpen) { revokePh(); close('mDetail'); toast('已保存'); }

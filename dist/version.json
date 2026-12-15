@@ -1,13 +1,12 @@
 {
-  "webVer": "3.8",
+  "webVer": "3.9",
   "apkCode": 7,
   "apkName": "1.5.3",
   "notes": [
-    "防误删再加「后悔药」：单户彻底删除和批量删除都会自动留一份撤销快照，万一真手滑点了确定，马上去「更多 → 撤销上次导入/删除」一键找回",
-    "「更多」页顶部新增上次加密备份时间提醒，导完正式数据随时记得留底，换手机摔手机都不怕丢"
+    "精简日常界面：列表卡片、地图气泡、个人资料不再重复显示多余的「催费责任人」，画面更清爽（导入全量 Excel 时依然支持按工作表/责任人精准只导自己那一份）"
   ],
-  "htmlUrl": "https://lmq-star.github.io/zhaobiao-map/dist/app.html,https://fastly.jsdelivr.net/gh/LMQ-Star/zhaobiao-map@v3.8/dist/app.html,https://raw.githubusercontent.com/LMQ-Star/zhaobiao-map/v3.8/dist/app.html",
-  "htmlSha256": "e0696dd486df90b08b71825274c20674a08029adabbeaf08edba6eb2b21bb863",
-  "apkUrl": "https://lmq-star.github.io/zhaobiao-map/dist/app.apk,https://fastly.jsdelivr.net/gh/LMQ-Star/zhaobiao-map@v3.8/dist/app.apk,https://raw.githubusercontent.com/LMQ-Star/zhaobiao-map/v3.8/dist/app.apk",
-  "apkSha256": "c502bb41e70ce46ed510e66aaa35b9b2da39e535a15ee4af29c09da17b533691"
+  "htmlUrl": "https://lmq-star.github.io/zhaobiao-map/dist/app.html,https://fastly.jsdelivr.net/gh/LMQ-Star/zhaobiao-map@v3.9/dist/app.html,https://raw.githubusercontent.com/LMQ-Star/zhaobiao-map/v3.9/dist/app.html",
+  "htmlSha256": "7319f7cf11c4f29e570c4369e24e3d36f2074e375b34ca7b4b76123d3d7db8c4",
+  "apkUrl": "https://lmq-star.github.io/zhaobiao-map/dist/app.apk,https://fastly.jsdelivr.net/gh/LMQ-Star/zhaobiao-map@v3.9/dist/app.apk,https://raw.githubusercontent.com/LMQ-Star/zhaobiao-map/v3.9/dist/app.apk",
+  "apkSha256": "58a9574e2f2f43b9545c948e43a8dece1c8be7dcff79731d8411a6e04328e101"
 }

@@ -116,7 +116,7 @@ def main():
     # 7. 自动生成热更新 / 整包更新清单 dist/version.json（指向版本 tag 避免 CDN 旧缓存，SHA-256 100% 匹配）
     sha = lambda p: hashlib.sha256(open(p, 'rb').read()).hexdigest()
     repo = 'LMQ-Star/zhaobiao-map'
-    web_ver = '3.8'
+    web_ver = '3.9'
     ref = 'v' + web_ver
     mirrors = lambda f: ','.join([
         f'https://lmq-star.github.io/zhaobiao-map/dist/{f}',
@@ -127,7 +127,7 @@ def main():
         'webVer': web_ver,
         'apkCode': 7,
         'apkName': '1.5.3',
-        'notes': ['防误删再加「后悔药」：单户彻底删除和批量删除都会自动留一份撤销快照，万一真手滑点了确定，马上去「更多 → 撤销上次导入/删除」一键找回', '「更多」页顶部新增上次加密备份时间提醒，导完正式数据随时记得留底，换手机摔手机都不怕丢'],
+        'notes': ['精简日常界面：列表卡片、地图气泡、个人资料不再重复显示多余的「催费责任人」，画面更清爽（导入全量 Excel 时依然支持按工作表/责任人精准只导自己那一份）'],
         'htmlUrl': mirrors('app.html'),
         'htmlSha256': sha(os.path.join(DIST, 'app.html')),
         'apkUrl': mirrors('app.apk'),
