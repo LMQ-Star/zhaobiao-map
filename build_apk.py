@@ -116,7 +116,7 @@ def main():
     # 7. 自动生成热更新 / 整包更新清单 dist/version.json（指向版本 tag 避免 CDN 旧缓存，SHA-256 100% 匹配）
     sha = lambda p: hashlib.sha256(open(p, 'rb').read()).hexdigest()
     repo = 'LMQ-Star/zhaobiao-map'
-    web_ver = '3.4'
+    web_ver = '3.5'
     ref = 'v' + web_ver
     mirrors = lambda f: ','.join([
         f'https://lmq-star.github.io/zhaobiao-map/dist/{f}',
@@ -127,7 +127,7 @@ def main():
         'webVer': web_ver,
         'apkCode': 7,
         'apkName': '1.5.3',
-        'notes': ['支持直接选 Excel (.xlsx) 文件导入，无需转 CSV、无需开电脑，2700 户实测不到 0.1 秒全部解析完成', '完美适配国网 6 列标准台账表头（催费责任人 / 台区名称 / 用户编号 / 用户名称 / 电能表号 / 联系电话），企业长户名、21 位电能表号全部精准归位', '自动按「台区名称」归类分组，新增「催费责任人」栏位并支持全字段检索，导入后在「待定位」里去到现场点一下就能定位标点'],
+        'notes': ['智能合并保护旧坐标：导入 2700 户 Excel 时，自动按姓名匹配手机里已定位的奥维旧户，优先保留旧户坐标和已有资料，只把旧户缺失的台区、表号、户号、电话补全进去，不重复也不丢位置', '多人合标点（如「罗元明、罗元东」）自动拆成各自独立户并继承同一个精准坐标', '顺带支持多工作表 Excel 切换与按「催费责任人」筛选导入，防止误导全所数据'],
         'htmlUrl': mirrors('app.html'),
         'htmlSha256': sha(os.path.join(DIST, 'app.html')),
         'apkUrl': mirrors('app.apk'),

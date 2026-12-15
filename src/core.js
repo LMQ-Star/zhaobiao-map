@@ -290,11 +290,31 @@
     if (!k) throw new Error('KMZ 里没有 KML');
     return files[k];
   }
-  async function parseXlsx(buf) {
-    const files = await unzipEntries(buf, n => /^xl\/(sharedStrings\.xml|worksheets\/sheet\d+\.xml)$/i.test(n));
+  async function parseXlsx(buf, sheetPath) {
+    const files = await unzipEntries(buf, n => /^xl\/(workbook\.xml|_rels\/workbook\.xml\.rels|sharedStrings\.xml|worksheets\/sheet\d+\.xml)$/i.test(n));
     const ssKey = Object.keys(files).find(n => /sharedStrings\.xml$/i.test(n));
-    const shKey = Object.keys(files).find(n => /sheet1\.xml$/i.test(n)) || Object.keys(files).find(n => /worksheets\/sheet\d+\.xml$/i.test(n));
-    if (!shKey) throw new Error('Excel 文件里没有找到工作表（请确认是 .xlsx 格式，老版 .xls 请先另存为 .xlsx 或 .csv）');
+    // 读取所有工作表名称与对应 xml 路径
+    const relMap = {};
+    const relXml = files['xl/_rels/workbook.xml.rels'] || '';
+    const rRe = /<Relationship\b[^>]*>/gi; let rMatch;
+    while ((rMatch = rRe.exec(relXml))) {
+      const id = rMatch[0].match(/\bId="([^"]+)"/i), tg = rMatch[0].match(/\bTarget="([^"]+)"/i);
+      if (id && tg) relMap[id[1]] = 'xl/' + tg[1].replace(/^\/?xl\//i, '').replace(/^\//, '');
+    }
+    const sheets = [];
+    const wbXml = files['xl/workbook.xml'] || '';
+    const sRe = /<sheet\b[^>]*>/gi; let sMatch;
+    while ((sMatch = sRe.exec(wbXml))) {
+      const nm = sMatch[0].match(/\bname="([^"]+)"/i), rid = sMatch[0].match(/\br:id="([^"]+)"/i);
+      const p = rid && relMap[rid[1]];
+      if (nm && p && files[p]) sheets.push({ name: decodeXml(nm[1]), path: p });
+    }
+    if (!sheets.length) {
+      Object.keys(files).filter(n => /worksheets\/sheet\d+\.xml$/i.test(n)).sort()
+        .forEach((p, i) => sheets.push({ name: '工作表' + (i + 1), path: p }));
+    }
+    if (!sheets.length) throw new Error('Excel 文件里没有找到工作表（请确认是 .xlsx 格式，老版 .xls 请先另存为 .xlsx 或 .csv）');
+    const shKey = (sheetPath && files[sheetPath]) ? sheetPath : sheets[0].path;
     const sst = [];
     if (ssKey) {
       const siRe = /<si\b[^>]*>([\s\S]*?)<\/si>/gi; let m;
@@ -326,7 +346,9 @@
       }
       if (cells.some(Boolean)) lines.push(Array.from(cells, x => x || '').join('\t'));
     }
-    return parseText(lines.join('\n'));
+    const parsed = parseText(lines.join('\n'));
+    parsed.sheets = sheets; parsed.sheetPath = shKey;
+    return parsed;
   }
 
   function matchPoints(points, customers, opts) {

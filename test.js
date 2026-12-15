@@ -206,11 +206,19 @@ function ok(name, cond, extra) {
     xRows.push(`<row r="${r}"><c r="A${r}" t="s"><v>6</v></c><c r="B${r}" t="s"><v>7</v></c><c r="C${r}"><v>430391855${String(1000 + i)}</v></c><c r="D${r}" t="s"><v>8</v></c><c r="E${r}"><v>4330001000000321${String(10000 + i)}</v></c><c r="F${r}"><v>1567396${String(1000 + (i % 9000))}</v></c></row>`);
   }
   const shXml = '<worksheet><sheetData>' + xRows.join('') + '</sheetData></worksheet>';
-  const xlsxBuf = makeZip([['xl/sharedStrings.xml', ssXml], ['xl/worksheets/sheet1.xml', shXml]]);
+  const sh2Xml = '<worksheet><sheetData>' + xRows.slice(0, 6).join('') + '</sheetData></worksheet>';
+  const wbXml = '<workbook><sheets><sheet name="全量" sheetId="1" r:id="rId1"/><sheet name="唐先良" sheetId="2" r:id="rId2"/></sheets></workbook>';
+  const relXml = '<Relationships><Relationship Id="rId1" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Target="worksheets/sheet2.xml"/></Relationships>';
+  const xlsxBuf = makeZip([
+    ['xl/workbook.xml', wbXml], ['xl/_rels/workbook.xml.rels', relXml],
+    ['xl/sharedStrings.xml', ssXml], ['xl/worksheets/sheet1.xml', shXml], ['xl/worksheets/sheet2.xml', sh2Xml]
+  ]);
   const xt0 = Date.now();
   const xRes = await C.parseXlsx(xlsxBuf.buffer.slice(xlsxBuf.byteOffset, xlsxBuf.byteOffset + xlsxBuf.byteLength));
   const xMs = Date.now() - xt0;
   ok('2700 行 .xlsx 原生直接解析成功（耗时 ' + xMs + 'ms）', xRes.rows.length === 2700 && xRes.rows[0].o === '唐先良' && xRes.rows[0].v === '硫市街大唐组变' && xRes.rows[0].n === '衡南县湘建泓泰环保有限公司' && xRes.rows[0].c.length === 21, xRes.rows.length + ' rows, ' + JSON.stringify(xRes.rows[0]));
+  const xRes2 = await C.parseXlsx(xlsxBuf.buffer.slice(xlsxBuf.byteOffset, xlsxBuf.byteOffset + xlsxBuf.byteLength), 'xl/worksheets/sheet2.xml');
+  ok('多工作表 .xlsx 识别工作表名并支持切换到「唐先良」表', xRes.sheets.length === 2 && xRes.sheets[1].name === '唐先良' && xRes2.rows.length === 5, JSON.stringify(xRes.sheets));
 
   console.log('\n结果：' + pass + ' 通过，' + fail + ' 失败\n');
   process.exit(fail ? 1 : 0);

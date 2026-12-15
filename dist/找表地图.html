@@ -325,6 +325,8 @@ textarea{min-height:120px;resize:vertical;font-family:ui-monospace,Menlo,monospa
     <div class="body">
       <div class="tip">直接选 <b>Excel (.xlsx)</b> / <b>CSV / TXT</b> 文件，或从 Excel 复制粘进来（完美识别 <b>催费责任人 / 台区名称 / 用户编号 / 用户名称 / 电能表号 / 联系电话</b>）。导奥维点：<button type="button" id="impGoKml" style="height:26px;font-size:12px;margin-left:4px;border-color:#93c5fd;color:#1d4ed8">切到奥维 KML 导入 ›</button></div>
       <div class="field"><input type="file" id="impFile" accept=".xlsx,.csv,.txt,.kml,.kmz,.ovkml,.gpx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/plain" class="fraw"></div>
+      <div class="field" id="impSheetWrap" style="display:none"><label>选择 Excel 工作表（Sheet）</label><select id="impSheet"></select></div>
+      <div class="field" id="impOwnerWrap" style="display:none"><label>只导入指定「催费责任人」（防止把别人的也导进来）</label><select id="impOwner"></select></div>
       <textarea id="impText" placeholder="也可以直接从 Excel 复制粘进来，例如：&#10;催费责任人	台区名称	用户编号	用户名称	电能表号	联系电话&#10;唐先良	硫市街大唐组变	4303918556052	衡南县湘建泓泰环保有限公司	433000100000032130648	15673960007"></textarea>
       <div class="field rowchk"><input type="checkbox" id="impClr"><label for="impClr">导入前先清空当前示范/全部数据</label></div>
       <div id="impPrev" class="prev" style="display:none"></div>
@@ -709,11 +711,31 @@ textarea{min-height:120px;resize:vertical;font-family:ui-monospace,Menlo,monospa
     if (!k) throw new Error('KMZ 里没有 KML');
     return files[k];
   }
-  async function parseXlsx(buf) {
-    const files = await unzipEntries(buf, n => /^xl\/(sharedStrings\.xml|worksheets\/sheet\d+\.xml)$/i.test(n));
+  async function parseXlsx(buf, sheetPath) {
+    const files = await unzipEntries(buf, n => /^xl\/(workbook\.xml|_rels\/workbook\.xml\.rels|sharedStrings\.xml|worksheets\/sheet\d+\.xml)$/i.test(n));
     const ssKey = Object.keys(files).find(n => /sharedStrings\.xml$/i.test(n));
-    const shKey = Object.keys(files).find(n => /sheet1\.xml$/i.test(n)) || Object.keys(files).find(n => /worksheets\/sheet\d+\.xml$/i.test(n));
-    if (!shKey) throw new Error('Excel 文件里没有找到工作表（请确认是 .xlsx 格式，老版 .xls 请先另存为 .xlsx 或 .csv）');
+    // 读取所有工作表名称与对应 xml 路径
+    const relMap = {};
+    const relXml = files['xl/_rels/workbook.xml.rels'] || '';
+    const rRe = /<Relationship\b[^>]*>/gi; let rMatch;
+    while ((rMatch = rRe.exec(relXml))) {
+      const id = rMatch[0].match(/\bId="([^"]+)"/i), tg = rMatch[0].match(/\bTarget="([^"]+)"/i);
+      if (id && tg) relMap[id[1]] = 'xl/' + tg[1].replace(/^\/?xl\//i, '').replace(/^\//, '');
+    }
+    const sheets = [];
+    const wbXml = files['xl/workbook.xml'] || '';
+    const sRe = /<sheet\b[^>]*>/gi; let sMatch;
+    while ((sMatch = sRe.exec(wbXml))) {
+      const nm = sMatch[0].match(/\bname="([^"]+)"/i), rid = sMatch[0].match(/\br:id="([^"]+)"/i);
+      const p = rid && relMap[rid[1]];
+      if (nm && p && files[p]) sheets.push({ name: decodeXml(nm[1]), path: p });
+    }
+    if (!sheets.length) {
+      Object.keys(files).filter(n => /worksheets\/sheet\d+\.xml$/i.test(n)).sort()
+        .forEach((p, i) => sheets.push({ name: '工作表' + (i + 1), path: p }));
+    }
+    if (!sheets.length) throw new Error('Excel 文件里没有找到工作表（请确认是 .xlsx 格式，老版 .xls 请先另存为 .xlsx 或 .csv）');
+    const shKey = (sheetPath && files[sheetPath]) ? sheetPath : sheets[0].path;
     const sst = [];
     if (ssKey) {
       const siRe = /<si\b[^>]*>([\s\S]*?)<\/si>/gi; let m;
@@ -745,7 +767,9 @@ textarea{min-height:120px;resize:vertical;font-family:ui-monospace,Menlo,monospa
       }
       if (cells.some(Boolean)) lines.push(Array.from(cells, x => x || '').join('\t'));
     }
-    return parseText(lines.join('\n'));
+    const parsed = parseText(lines.join('\n'));
+    parsed.sheets = sheets; parsed.sheetPath = shKey;
+    return parsed;
   }
 
   function matchPoints(points, customers, opts) {
@@ -820,7 +844,7 @@ textarea{min-height:120px;resize:vertical;font-family:ui-monospace,Menlo,monospa
 
   const S = { cs: [], tile: 'tdt', tileSet: false, sel: null, q: '', me: null, bind: null, key: null, salt: null, filter: 'all', village: '', hidePins: false, autoNext: true, locked: true, setupMode: false, popId: null, tab: 'map', batch: false, picked: new Set(), demoMode: false };
   let idMap = new Map(), houses = [], doneCnt = 0, demoCnt = 0, jobCnt = 0, M = null, DB = null, watchId = null, realSnap = null;
-  let fbTimer = 0, pTimer = 0, fails = 0, lockUntil = 0, editId = null, editDraft = null, logId = null, logFinishMode = false, jobEditId = null, parsed = null, kmlPts = null, kmlRes = null, undoSnap = null, phUrls = [], tileUrls = [];
+  let fbTimer = 0, pTimer = 0, fails = 0, lockUntil = 0, editId = null, editDraft = null, logId = null, logFinishMode = false, jobEditId = null, parsed = null, parsedAll = null, xlsxBuf = null, kmlPts = null, kmlRes = null, undoSnap = null, phUrls = [], tileUrls = [];
   const DEF_TDT = '68dcb13a157b4056724672180b8b21ea';
   const DEF_JTAGS = ['跳闸合不上', '家里停电', '表箱故障', '电压偏低', '换表/装表', '进户线隐患'];
   const DEF_LTAGS = ['换63A空开', '紧固表尾线', '更换电能表', '处理进户线', '已恢复供电'];
@@ -1895,15 +1919,34 @@ textarea{min-height:120px;resize:vertical;font-family:ui-monospace,Menlo,monospa
     if (!keepOpen) { revokePh(); close('mDetail'); toast('已保存'); }
     return c;
   }
-  function showParsedPreview(res) {
-    parsed = res; const box = $('impPrev');
-    if (parsed && parsed.rows.length) {
+  function renderImportPreview() {
+    const own = $('impOwner') ? $('impOwner').value : '';
+    const src = (parsedAll && parsedAll.rows) ? parsedAll.rows : [];
+    const rows = own ? src.filter(r => r.o === own) : src;
+    parsed = { rows };
+    const box = $('impPrev');
+    if (rows.length) {
       box.innerHTML = '<table><tr><th>用户名称</th><th>台区名称</th><th>用户编号</th><th>电能表号</th><th>联系电话</th><th>责任人</th></tr>' +
-        parsed.rows.slice(0, 15).map(r => '<tr><td>' + esc(r.n || '—') + '</td><td>' + esc(r.v || '—') + '</td><td>' + esc(r.u || '—') + '</td><td>' + esc(r.c || '—') + '</td><td>' + esc(r.p || '—') + '</td><td>' + esc(r.o || '—') + '</td></tr>').join('') + '</table>';
+        rows.slice(0, 15).map(r => '<tr><td>' + esc(r.n || '—') + '</td><td>' + esc(r.v || '—') + '</td><td>' + esc(r.u || '—') + '</td><td>' + esc(r.c || '—') + '</td><td>' + esc(r.p || '—') + '</td><td>' + esc(r.o || '—') + '</td></tr>').join('') + '</table>';
       box.style.display = 'block';
     } else box.style.display = 'none';
-    toast('已认出 ' + (parsed ? parsed.rows.length : 0) + ' 户，点右下角「导入」即可', 2600);
+    toast('当前待导入 ' + rows.length + ' 户' + (own ? ('（仅 ' + own + '）') : '') + '，点右下角「导入」即可', 2800);
     return parsed;
+  }
+  function showParsedPreview(res) {
+    parsedAll = res;
+    const ow = $('impOwnerWrap'), os = $('impOwner');
+    if (ow && os) {
+      const cnt = new Map();
+      for (const r of ((res && res.rows) || [])) if (r.o) cnt.set(r.o, (cnt.get(r.o) || 0) + 1);
+      if (cnt.size > 1) {
+        const list = [...cnt.entries()].sort((a, b) => b[1] - a[1]);
+        os.innerHTML = '<option value="">全部责任人（' + res.rows.length + ' 户）</option>' +
+          list.map(([k, n]) => '<option value="' + esc(k) + '">' + esc(k) + '（' + n + ' 户）</option>').join('');
+        ow.style.display = 'block';
+      } else { os.innerHTML = ''; ow.style.display = 'none'; }
+    }
+    return renderImportPreview();
   }
   function doParse() {
     const t = $('impText').value; if (!t.trim()) { if (parsed && parsed.rows.length) return showParsedPreview(parsed); toast('先选 Excel/CSV 文件，或把表粘进来'); return null; }
@@ -1918,21 +1961,57 @@ textarea{min-height:120px;resize:vertical;font-family:ui-monospace,Menlo,monospa
     const p = (parsed && parsed.rows) ? parsed : doParse();
     if (!p || !p.rows.length) return toast('没认出数据，检查一下格式');
     if ($('impClr') && $('impClr').checked) { S.cs = []; S.sel = null; $('impClr').checked = false; }
-    const byC = new Map(), byNA = new Map();
-    for (const c of S.cs) { if (c.c) byC.set(c.c, c); if (c.n) byNA.set(c.n + '\0' + c.a, c); }
-    let added = 0, updated = 0;
+    const byC = new Map(), byU = new Map(), byNA = new Map(), byNameLoc = new Map();
+    const addNameLoc = (nm, c) => {
+      for (const seg of String(nm || '').split(/[、，,\/;；]+/)) {
+        const clean = seg.replace(/[（(][^）)]*[）)]/g, '').trim();
+        if (clean.length >= 2) {
+          const arr = byNameLoc.get(clean);
+          if (arr) arr.push(c); else byNameLoc.set(clean, [c]);
+        }
+      }
+    };
+    for (const c of S.cs) {
+      if (c.c) byC.set(c.c, c);
+      if (c.u) byU.set(c.u, c);
+      if (c.n) byNA.set(c.n + '\0' + c.a, c);
+      if (c.lat != null && c.n) addNameLoc(c.n, c);
+    }
+    let added = 0, updated = 0, inherited = 0;
     for (const r of p.rows) {
-      const hit = (r.c && byC.get(r.c)) || (!r.c && r.n && byNA.get(r.n + '\0' + (r.a || ''))) || null;
+      let hit = (r.c && byC.get(r.c)) || (r.u && byU.get(r.u)) || (!r.c && r.n && byNA.get(r.n + '\0' + (r.a || ''))) || null;
+      if (!hit && r.n) {
+        const clean = r.n.replace(/[（(][^）)]*[）)]/g, '').trim();
+        const cands = byNameLoc.get(clean);
+        if (cands && cands.length) {
+          // 优先复用还没有电能表号的带坐标旧户（奥维导进来的）
+          const free = cands.find(x => !x.c && !x.u);
+          if (free) hit = free;
+          else {
+            // 多人合标点（如「罗元明、罗元东」）第2人起继承该点精准坐标并独立建档
+            const multi = cands.find(x => /[、，,\/;；]/.test(x.n || ''));
+            if (multi) {
+              const nc = norm({ ...r, lat: multi.lat, lng: multi.lng });
+              S.cs.push(nc); if (nc.c) byC.set(nc.c, nc); if (nc.u) byU.set(nc.u, nc);
+              added++; inherited++; continue;
+            }
+          }
+        }
+      }
       if (hit) {
-        hit.n = r.n || hit.n; hit.v = r.v || hit.v; hit.o = r.o || hit.o; hit.u = r.u || hit.u; hit.p = r.p || hit.p; hit.h = r.h || hit.h; hit.a = r.a || hit.a;
-        if (r.c) { hit.c = r.c; byC.set(r.c, hit); } hit.d = 0; updated++;
+        // 优先以已有旧户（含坐标与已填资料）为准，只补齐旧户缺失的字段
+        hit.n = hit.n || r.n; hit.v = hit.v || r.v; hit.o = hit.o || r.o; hit.u = hit.u || r.u;
+        hit.p = hit.p || r.p; hit.h = hit.h || r.h; hit.a = hit.a || r.a; hit.nt = hit.nt || r.nt;
+        if (!hit.c && r.c) { hit.c = r.c; byC.set(r.c, hit); }
+        if (hit.u) byU.set(hit.u, hit);
+        hit.d = 0; updated++;
       } else {
-        const nc = norm(r); S.cs.push(nc); if (nc.c) byC.set(nc.c, nc); if (nc.n) byNA.set(nc.n + '\0' + nc.a, nc); added++;
+        const nc = norm(r); S.cs.push(nc); if (nc.c) byC.set(nc.c, nc); if (nc.u) byU.set(nc.u, nc); if (nc.n) byNA.set(nc.n + '\0' + nc.a, nc); added++;
       }
     }
     rebuildIndex(); persist(); close('mImport'); parsed = null;
     S.filter = 'all'; syncChips(); switchTab('users'); renderList(); M.draw();
-    toast('导入完成：新增 ' + added + ' 户，更新 ' + updated + ' 户' + (demoCnt && added ? '（示例数据还在，更多 → 清掉示例）' : ''), 3400);
+    toast('导入完成：合并补全 ' + updated + ' 户' + (inherited ? ('（合标继承坐标 ' + inherited + ' 户）') : '') + '，新增 ' + added + ' 户', 4200);
   }
   async function doKmlPreview(quiet) {
     const f = $('kmlFile').files && $('kmlFile').files[0];
@@ -2371,16 +2450,32 @@ textarea{min-height:120px;resize:vertical;font-family:ui-monospace,Menlo,monospa
       toast('已批量删除 ' + n + ' 户');
     };
     $('btnAdd').onclick = () => openDetail(null, null);
-    $('btnImport').onclick = () => { $('impPrev').style.display = 'none'; $('impText').value = ''; parsed = null; open('mImport'); };
+    $('btnImport').onclick = () => { $('impPrev').style.display = $('impSheetWrap').style.display = $('impOwnerWrap').style.display = 'none'; $('impText').value = ''; $('impFile').value = ''; parsed = parsedAll = xlsxBuf = null; open('mImport'); };
     $('impCancel').onclick = () => close('mImport'); $('impParse').onclick = doParse; $('impOk').onclick = doImport;
+    $('impOwner').onchange = renderImportPreview;
+    $('impSheet').onchange = async () => {
+      if (!xlsxBuf) return;
+      toast('正在切换工作表…', 1500);
+      try { showParsedPreview(await C.parseXlsx(xlsxBuf, $('impSheet').value)); } catch (err) { toast('切换失败'); }
+    };
     $('impGoKml').onclick = () => { close('mImport'); kmlPts = kmlRes = null; $('kmlPrev').style.display = $('kmlHint').style.display = 'none'; $('kmlFile').value = ''; open('mKml'); };
     $('impFile').onchange = async e => {
       const f = e.target.files && e.target.files[0]; if (!f) return;
       if (/\.xlsx$/i.test(f.name || '')) {
-        toast('正在解析 Excel（2700 户约需 1 秒）…', 3000);
+        toast('正在解析 Excel…', 3000);
         try {
           $('impText').value = '';
-          const res = await C.parseXlsx(await f.arrayBuffer());
+          xlsxBuf = await f.arrayBuffer();
+          let res = await C.parseXlsx(xlsxBuf);
+          const sw = $('impSheetWrap'), ss = $('impSheet');
+          if (res.sheets && res.sheets.length > 1) {
+            // 若文件名包含某个工作表名（如 唐先良.xlsx 里有「唐先良」表），自动切到该工作表
+            const base = (f.name || '').replace(/\.xlsx$/i, '');
+            const best = res.sheets.find(s => s.name && (base.includes(s.name) || s.name.includes(base)));
+            if (best && best.path !== res.sheetPath) res = await C.parseXlsx(xlsxBuf, best.path);
+            ss.innerHTML = res.sheets.map(s => '<option value="' + esc(s.path) + '"' + (s.path === res.sheetPath ? ' selected' : '') + '>' + esc(s.name) + '</option>').join('');
+            sw.style.display = 'block';
+          } else sw.style.display = 'none';
           showParsedPreview(res);
         } catch (err) { toast((err && err.message) || 'Excel 解析失败', 4000); }
         return;

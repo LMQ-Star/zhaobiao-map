@@ -1,14 +1,14 @@
 {
-  "webVer": "3.4",
+  "webVer": "3.5",
   "apkCode": 7,
   "apkName": "1.5.3",
   "notes": [
-    "支持直接选 Excel (.xlsx) 文件导入，无需转 CSV、无需开电脑，2700 户实测不到 0.1 秒全部解析完成",
-    "完美适配国网 6 列标准台账表头（催费责任人 / 台区名称 / 用户编号 / 用户名称 / 电能表号 / 联系电话），企业长户名、21 位电能表号全部精准归位",
-    "自动按「台区名称」归类分组，新增「催费责任人」栏位并支持全字段检索，导入后在「待定位」里去到现场点一下就能定位标点"
+    "智能合并保护旧坐标：导入 2700 户 Excel 时，自动按姓名匹配手机里已定位的奥维旧户，优先保留旧户坐标和已有资料，只把旧户缺失的台区、表号、户号、电话补全进去，不重复也不丢位置",
+    "多人合标点（如「罗元明、罗元东」）自动拆成各自独立户并继承同一个精准坐标",
+    "顺带支持多工作表 Excel 切换与按「催费责任人」筛选导入，防止误导全所数据"
   ],
-  "htmlUrl": "https://lmq-star.github.io/zhaobiao-map/dist/app.html,https://fastly.jsdelivr.net/gh/LMQ-Star/zhaobiao-map@v3.4/dist/app.html,https://raw.githubusercontent.com/LMQ-Star/zhaobiao-map/v3.4/dist/app.html",
-  "htmlSha256": "11fe51b596d06637b1bc61d6e12968b8e6ee77a9944188b231c1cb02375d32c6",
-  "apkUrl": "https://lmq-star.github.io/zhaobiao-map/dist/app.apk,https://fastly.jsdelivr.net/gh/LMQ-Star/zhaobiao-map@v3.4/dist/app.apk,https://raw.githubusercontent.com/LMQ-Star/zhaobiao-map/v3.4/dist/app.apk",
-  "apkSha256": "0340f9eed5b30c23b0153d15b726ca69cf12086798b4731450207757741c8269"
+  "htmlUrl": "https://lmq-star.github.io/zhaobiao-map/dist/app.html,https://fastly.jsdelivr.net/gh/LMQ-Star/zhaobiao-map@v3.5/dist/app.html,https://raw.githubusercontent.com/LMQ-Star/zhaobiao-map/v3.5/dist/app.html",
+  "htmlSha256": "bebf3363ac1ab873a9e8953a181be8dc90f02dadac39eeb3a73d5a31383115d6",
+  "apkUrl": "https://lmq-star.github.io/zhaobiao-map/dist/app.apk,https://fastly.jsdelivr.net/gh/LMQ-Star/zhaobiao-map@v3.5/dist/app.apk,https://raw.githubusercontent.com/LMQ-Star/zhaobiao-map/v3.5/dist/app.apk",
+  "apkSha256": "5c05ccf2ef240ca7cbb7ca1d4ce8452a9177d8bf7fa2b229eae3eb0f5eb19d95"
 }
