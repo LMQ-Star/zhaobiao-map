@@ -202,25 +202,37 @@
     for (const p of (points || [])) {
       const ll = fromWgs ? wgs2gcj(p.lat, p.lng) : [p.lat, p.lng];
       const nm = (p.name || '').trim();
-      let hit = null, how = '';
+      const hits = [];
+      const addHit = (c, how) => { if (c && !hits.some(x => x.c.id === c.id)) hits.push({ c, how }); };
+      // 1) 编号优先
       const cs = (p.name + ' ' + p.desc).match(/\d{6,}/g);
-      if (cs) for (let i = 0; i < cs.length; i++) { const c = byCode.get(cs[i]); if (c) { hit = c; how = '编号'; break; } }
-      if (!hit && nm) { const arr = byName.get(nm); if (arr && arr.length === 1) { hit = arr[0]; how = '姓名'; } }
-      if (!hit && nm) {
-        let cand = null, dup = false;
-        for (let i = 0; i < named.length; i++) {
-          const c = named[i];
-          if (nm.includes(c.n) || c.n.includes(nm)) { if (cand) { dup = true; break; } cand = c; }
+      if (cs) for (let i = 0; i < cs.length; i++) { const c = byCode.get(cs[i]); if (c) { addHit(c, '编号'); break; } }
+      // 2) 多人并列（如「罗元明、罗元东、罗元正」「唐先辉(有光伏)、唐盛海」）与括号备注拆解匹配
+      if (!hits.length && nm) {
+        const parts = nm.split(/[、，,\/;；]+/).map(s => s.trim()).filter(Boolean);
+        for (const seg of parts) {
+          const clean = seg.replace(/[（(][^）)]*[）)]/g, '').trim();
+          const arr = byName.get(seg) || (clean && byName.get(clean));
+          if (arr && arr.length === 1) { addHit(arr[0], '姓名'); continue; }
+          if (clean.length >= 2) {
+            let cand = null, dup = false;
+            for (let i = 0; i < named.length; i++) {
+              const c = named[i];
+              if (clean.includes(c.n) || c.n.includes(clean)) { if (cand) { dup = true; break; } cand = c; }
+            }
+            if (cand && !dup) addHit(cand, '姓名近似');
+          }
         }
-        if (cand && !dup) { hit = cand; how = '姓名近似'; }
       }
-      if (hit) {
-        if (touched.has(hit.id)) { skips.push({ p, why: '同一户重复点' }); continue; }
-        if (hit.lat != null && !overwrite) { skips.push({ p, why: '已有位置（未覆盖）', c: hit }); continue; }
-        touched.add(hit.id);
-        updates.push({ id: hit.id, lat: +ll[0].toFixed(6), lng: +ll[1].toFixed(6), how, n: hit.n, pn: nm });
+      if (hits.length) {
+        for (const { c: hit, how } of hits) {
+          if (touched.has(hit.id)) { skips.push({ p, why: '同一户重复点' }); continue; }
+          if (hit.lat != null && !overwrite) { skips.push({ p, why: '已有位置（未覆盖）', c: hit }); continue; }
+          touched.add(hit.id);
+          updates.push({ id: hit.id, lat: +ll[0].toFixed(6), lng: +ll[1].toFixed(6), how, n: hit.n, pn: nm });
+        }
       } else if (p.name || p.desc) {
-        adds.push({ n: (p.name || '').slice(0, 20) || '未命名标注', a: (p.desc || '').replace(/\n/g, ' ').slice(0, 60),
+        adds.push({ n: (p.name || '').slice(0, 60) || '未命名标注', a: (p.desc || '').replace(/\n/g, ' ').slice(0, 80),
           lat: +ll[0].toFixed(6), lng: +ll[1].toFixed(6), from: 'kml' });
       } else unmatched.push(p);
     }

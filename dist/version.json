@@ -1,13 +1,13 @@
 {
-  "webVer": "1.6",
+  "webVer": "1.6.1",
   "apkCode": 7,
   "apkName": "1.5.3",
   "notes": [
-    "大幅加快放大缩小地图变清晰的速度（不再堵塞网络）",
-    "每次打开地图默认直接定位到硫市供电所（硫电苑）"
+    "优化奥维导入识别：多人顿号合标（如张三、李四、王五）和带括号备注的名字现在能全部自动对上名单",
+    "保留完整长点名不再被截断"
   ],
-  "htmlUrl": "https://lmq-star.github.io/zhaobiao-map/dist/app.html,https://fastly.jsdelivr.net/gh/LMQ-Star/zhaobiao-map@v1.6/dist/app.html,https://raw.githubusercontent.com/LMQ-Star/zhaobiao-map/v1.6/dist/app.html",
-  "htmlSha256": "48eb422dfb8915f03201f830ad63ec0a244d4a5e421c08a2378a4eca9edf481b",
-  "apkUrl": "https://lmq-star.github.io/zhaobiao-map/dist/app.apk,https://fastly.jsdelivr.net/gh/LMQ-Star/zhaobiao-map@v1.6/dist/app.apk,https://raw.githubusercontent.com/LMQ-Star/zhaobiao-map/v1.6/dist/app.apk",
-  "apkSha256": "16e3a6b7246ac8e7d1d51fdf1c371661ee029e2806b1f6eba7be2d5e71ed999f"
+  "htmlUrl": "https://lmq-star.github.io/zhaobiao-map/dist/app.html,https://fastly.jsdelivr.net/gh/LMQ-Star/zhaobiao-map@v1.6.1/dist/app.html,https://raw.githubusercontent.com/LMQ-Star/zhaobiao-map/v1.6.1/dist/app.html",
+  "htmlSha256": "09a4ed6f8004d58fa30171b52f371a69f48e1237c1ca163085f829f1cfa0850f",
+  "apkUrl": "https://lmq-star.github.io/zhaobiao-map/dist/app.apk,https://fastly.jsdelivr.net/gh/LMQ-Star/zhaobiao-map@v1.6.1/dist/app.apk,https://raw.githubusercontent.com/LMQ-Star/zhaobiao-map/v1.6.1/dist/app.apk",
+  "apkSha256": "7464c0495f906873388504f8f23888504066e3b7b5bf3c094a42d6b7fd12b84f"
 }

@@ -143,6 +143,18 @@ function ok(name, cond, extra) {
   const mt3 = C.matchPoints(pk, roster, {fromWgs: true, overwrite: true});
   ok('勾了覆盖就会盖掉已有位置', mt3.updates.some(u => u.id === 'a'));
 
+  const multiPts = [
+    { name: '罗元明、罗元东、罗元正', desc: '', lat: 26.66, lng: 112.47 },
+    { name: '黄上福（黄静）', desc: '', lat: 26.67, lng: 112.48 }
+  ];
+  const multiRoster = [
+    { id: 'm1', n: '罗元明', lat: null, lng: null },
+    { id: 'm2', n: '罗元东', lat: null, lng: null },
+    { id: 'm3', n: '黄上福', lat: null, lng: null }
+  ];
+  const mt4 = C.matchPoints(multiPts, multiRoster, { fromWgs: true });
+  ok('奥维多人顿号合标与括号备注全部自动匹配', mt4.updates.length === 3, JSON.stringify(mt4.updates));
+
   console.log('\n结果：' + pass + ' 通过，' + fail + ' 失败\n');
   process.exit(fail ? 1 : 0);
 })();
