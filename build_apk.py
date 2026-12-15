@@ -116,7 +116,7 @@ def main():
     # 7. 自动生成热更新 / 整包更新清单 dist/version.json（指向版本 tag 避免 CDN 旧缓存，SHA-256 100% 匹配）
     sha = lambda p: hashlib.sha256(open(p, 'rb').read()).hexdigest()
     repo = 'LMQ-Star/zhaobiao-map'
-    web_ver = '2.0'
+    web_ver = '2.1'
     ref = 'v' + web_ver
     mirrors = lambda f: ','.join([
         f'https://lmq-star.github.io/zhaobiao-map/dist/{f}',
@@ -127,7 +127,7 @@ def main():
         'webVer': web_ver,
         'apkCode': 7,
         'apkName': '1.5.3',
-        'notes': ['放大到屋顶自动在地图点旁边显示户名', '新增「今日待办」报修串点清单，修完打勾自动提示下一户', '变压器紫色方块、光伏户防反送电黄条、狗凶等安全红条提醒', '新增「跟着我」边走边看模式，50米内自动置顶提醒', '拍照支持自动打户名表号时间坐标水印', '点「发同事」一键复制定位导航链接发微信', '详情页新增带日期「维修流水账」', '新增离线缓存当前区域卫星图（山沟没信号也能看）', '每天早上首次打开自动提醒硫市镇今日天气和作业安全'],
+        'notes': ['维修流水账默认填好今天日期，点日期可随时修改补记', '每条维修记录右边可直接点 📷 拍照留底，自动打工作水印并显示缩略图'],
         'htmlUrl': mirrors('app.html'),
         'htmlSha256': sha(os.path.join(DIST, 'app.html')),
         'apkUrl': mirrors('app.apk'),

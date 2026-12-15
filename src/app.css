@@ -49,13 +49,16 @@ button.wide{width:100%}
 .badge.pv{background:#fef9c3;color:#854d0e}
 .badge.dev{background:#f3e8ff;color:#7e22ce}
 .logbox{margin-top:6px;border:1px solid var(--line);border-radius:9px;padding:6px 8px;background:#fafbfc}
-.logrow{display:flex;align-items:center;gap:6px;padding:4px 0;border-bottom:1px solid #f1f3f5;font-size:12.5px}
+.logrow{display:flex;align-items:center;gap:6px;padding:5px 0;border-bottom:1px solid #f1f3f5;font-size:12.5px;flex-wrap:wrap}
 .logrow:last-child{border-bottom:0}
 .logrow b{color:var(--tx2);font-weight:500;flex:none}
 .logrow span{flex:1;min-width:0;word-break:break-all}
-.logrow button{height:22px;padding:0 6px;font-size:11px;border:0;background:transparent;color:#9ca3af}
-.logadd{display:flex;gap:6px;margin-top:6px}
-.logadd input{flex:1;height:34px;padding:0 9px;font-size:13px}
+.logrow button{height:24px;padding:0 6px;font-size:12px;border:0;background:transparent;color:#6b7280}
+.logphs{width:100%;display:flex;gap:5px;flex-wrap:wrap;padding:3px 0 2px}
+.logphs img{width:46px;height:46px;border-radius:6px;object-fit:cover;border:1px solid var(--line)}
+.logadd{display:flex;gap:5px;margin-top:6px;flex-wrap:wrap}
+.logadd input[type=date]{width:128px;flex:none;height:34px;padding:0 6px;font-size:12.5px;border:1px solid var(--line);border-radius:10px;background:#fbfbfc;color:var(--tx)}
+.logadd input[type=text]{flex:1;min-width:120px;height:34px;padding:0 9px;font-size:13px}
 .logadd button{height:34px}
 
 .crosshair{position:fixed;left:50%;top:38%;transform:translate(-50%,-50%);z-index:900;pointer-events:none;display:none;width:66px;height:66px}

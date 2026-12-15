@@ -1,20 +1,13 @@
 {
-  "webVer": "2.0",
+  "webVer": "2.1",
   "apkCode": 7,
   "apkName": "1.5.3",
   "notes": [
-    "放大到屋顶自动在地图点旁边显示户名",
-    "新增「今日待办」报修串点清单，修完打勾自动提示下一户",
-    "变压器紫色方块、光伏户防反送电黄条、狗凶等安全红条提醒",
-    "新增「跟着我」边走边看模式，50米内自动置顶提醒",
-    "拍照支持自动打户名表号时间坐标水印",
-    "点「发同事」一键复制定位导航链接发微信",
-    "详情页新增带日期「维修流水账」",
-    "新增离线缓存当前区域卫星图（山沟没信号也能看）",
-    "每天早上首次打开自动提醒硫市镇今日天气和作业安全"
+    "维修流水账默认填好今天日期，点日期可随时修改补记",
+    "每条维修记录右边可直接点 📷 拍照留底，自动打工作水印并显示缩略图"
   ],
-  "htmlUrl": "https://lmq-star.github.io/zhaobiao-map/dist/app.html,https://fastly.jsdelivr.net/gh/LMQ-Star/zhaobiao-map@v2.0/dist/app.html,https://raw.githubusercontent.com/LMQ-Star/zhaobiao-map/v2.0/dist/app.html",
-  "htmlSha256": "0b98d7e1a659aff43ec140206423bcd576e044e263958c3dd7b3bcb1add44d02",
-  "apkUrl": "https://lmq-star.github.io/zhaobiao-map/dist/app.apk,https://fastly.jsdelivr.net/gh/LMQ-Star/zhaobiao-map@v2.0/dist/app.apk,https://raw.githubusercontent.com/LMQ-Star/zhaobiao-map/v2.0/dist/app.apk",
-  "apkSha256": "7286607bee2febcbaa7ecfc30505f9c68238f000d4a9130f4942f46d5c46af24"
+  "htmlUrl": "https://lmq-star.github.io/zhaobiao-map/dist/app.html,https://fastly.jsdelivr.net/gh/LMQ-Star/zhaobiao-map@v2.1/dist/app.html,https://raw.githubusercontent.com/LMQ-Star/zhaobiao-map/v2.1/dist/app.html",
+  "htmlSha256": "61af920427a8c7bc7289d84300ad2ee0ea20392685ef5569a535539b693e1015",
+  "apkUrl": "https://lmq-star.github.io/zhaobiao-map/dist/app.apk,https://fastly.jsdelivr.net/gh/LMQ-Star/zhaobiao-map@v2.1/dist/app.apk,https://raw.githubusercontent.com/LMQ-Star/zhaobiao-map/v2.1/dist/app.apk",
+  "apkSha256": "ff3966e503fec11f1444a4e7782febe8b855c518610068165b38de2c45fd4699"
 }

@@ -622,7 +622,8 @@
     img.onerror = () => { URL.revokeObjectURL(url); rej(new Error('图片读不了')); }; img.src = url;
   });
   async function onPicked(file) {
-    const id = $('camPick').dataset.for; if (!id || !file) return;
+    const id = $('camPick').dataset.for, logKey = $('camPick').dataset.log || '';
+    if (!id || !file) return;
     try {
       toast('正在处理照片…');
       const c = byId(id);
@@ -633,15 +634,23 @@
         wm = [(c.n || '未命名') + (c.c ? ' · ' + c.c : ''), ts + (c.lat != null ? (' · ' + c.lat.toFixed(5) + ',' + c.lng.toFixed(5)) : '')];
       }
       const buf = await (await compress(file, wm)).arrayBuffer();
-      const list = await phLoad(id);
+      const storeKey = logKey || id;
+      const list = await phLoad(storeKey);
       if (S.key) {
         const iv = crypto.getRandomValues(new Uint8Array(12));
         const ct = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, S.key, buf);
         list.push({ iv: C.b64(iv), ct: C.b64(ct), t: Date.now() });
       } else list.push({ raw: C.b64(buf), t: Date.now() });
-      await phPut(id, list);
-      if (c) { c.photos = list.length; persist(); }
-      toast(S.key ? '照片已加密保存' : '照片已保存'); if ($('mDetail').classList.contains('on')) renderPhotos(id);
+      await phPut(storeKey, list);
+      if (logKey && c && c.log) {
+        const item = c.log.find(x => x.id === logKey);
+        if (item) { item.ph = list.length; persist(); }
+        if ($('mDetail').classList.contains('on')) renderLogs(c);
+      } else {
+        if (c) { c.photos = list.length; persist(); }
+        if ($('mDetail').classList.contains('on')) renderPhotos(id);
+      }
+      toast(S.key ? '照片已加密保存' : '照片已保存');
     } catch (e) { toast('照片没存上：' + ((e && e.message) || '未知错误'), 3200); }
   }
   async function renderPhotos(id) {
@@ -657,7 +666,7 @@
       } catch (e) {}
     }
     box.innerHTML = html + '<div class="phadd" id="phAdd"><b>+</b>拍照</div>';
-    $('phAdd').onclick = () => { $('camPick').value = ''; $('camPick').dataset.for = id; $('camPick').click(); };
+    $('phAdd').onclick = () => { $('camPick').value = ''; $('camPick').dataset.for = id; $('camPick').dataset.log = ''; $('camPick').click(); };
     box.querySelectorAll('.del').forEach(b => b.onclick = async ev => {
       ev.stopPropagation(); if (!confirm('删掉这张照片？')) return;
       const arr = await phLoad(id); arr.splice(+b.dataset.i, 1); await phPut(id, arr);
@@ -665,10 +674,11 @@
     });
   }
   async function migratePhotos(oldKey, newKey) {
+    const db = await idb();
+    const keys = await new Promise(res => { const q = db.transaction('ph', 'readonly').objectStore('ph').getAllKeys(); q.onsuccess = () => res(q.result || []); q.onerror = () => res([]); });
     let n = 0;
-    for (const c of S.cs) {
-      if (!c.photos) continue;
-      const list = await phLoad(c.id); if (!list.length) continue;
+    for (const k of keys) {
+      const list = await phLoad(k); if (!list.length) continue;
       const out = [];
       for (const ph of list) {
         const pt = ph.raw ? C.ub64(ph.raw) : await crypto.subtle.decrypt({ name: 'AES-GCM', iv: C.ub64(ph.iv) }, oldKey, C.ub64(ph.ct));
@@ -677,37 +687,62 @@
           out.push({ iv: C.b64(iv), ct: C.b64(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, newKey, pt)), t: ph.t });
         } else out.push({ raw: C.b64(pt), t: ph.t });
       }
-      await phPut(c.id, out); n++;
+      await phPut(k, out); n++;
     }
     return n;
   }
 
   /* ================= 详情 / 导入 / 奥维 / 导出 / 更多 ================= */
   const fld = (l, id, v, t) => '<div class="field"><label>' + l + '</label><input type="' + (t || 'text') + '" id="' + id + '" value="' + esc(v) + '"></div>';
-  function renderLogs(c) {
+  async function renderLogs(c) {
     const box = $('logBox'); if (!box) return;
     const arr = c.log || [];
-    box.innerHTML = (arr.length ? arr.map((x, i) => '<div class="logrow"><b>' + esc(x.t) + '</b><span>' + esc(x.m) + '</span><button data-li="' + i + '">删</button></div>').join('') : '<div style="font-size:12px;color:#9ca3af;padding:3px 0">暂无维修记录</div>');
+    if (!arr.length) { box.innerHTML = '<div style="font-size:12px;color:#9ca3af;padding:3px 0">暂无维修记录</div>'; return; }
+    let html = '';
+    for (let i = 0; i < arr.length; i++) {
+      const x = arr[i]; if (!x.id) x.id = 'l_' + uid();
+      let phHtml = '';
+      if (x.ph) {
+        const list = await phLoad(x.id);
+        for (const ph of list) {
+          try {
+            const pt = ph.raw ? C.ub64(ph.raw) : (S.key ? await crypto.subtle.decrypt({ name: 'AES-GCM', iv: C.ub64(ph.iv) }, S.key, C.ub64(ph.ct)) : null);
+            if (!pt) continue;
+            const url = URL.createObjectURL(new Blob([pt], { type: 'image/jpeg' })); phUrls.push(url);
+            phHtml += '<img src="' + url + '" onclick="MM.zoomPh(this.src)">';
+          } catch (e) {}
+        }
+      }
+      html += '<div class="logrow"><b>' + esc(x.t) + '</b><span>' + esc(x.m) + '</span>' +
+        '<button data-lp="' + esc(x.id) + '" title="给这条记录拍照">📷</button><button data-li="' + i + '">删</button>' +
+        (phHtml ? '<div class="logphs">' + phHtml + '</div>' : '') + '</div>';
+    }
+    box.innerHTML = html;
+    box.querySelectorAll('button[data-lp]').forEach(b => b.onclick = () => {
+      $('camPick').value = ''; $('camPick').dataset.for = c.id; $('camPick').dataset.log = b.dataset.lp; $('camPick').click();
+    });
     box.querySelectorAll('button[data-li]').forEach(b => b.onclick = () => { c.log.splice(+b.dataset.li, 1); rebuildIndex(); persist(); renderLogs(c); });
   }
   function openDetail(id) {
     const c = byId(id); if (!c) return;
     editId = id; $('dTitle').textContent = c.n || '用户详情';
     const k = c._k || kindOf(c);
+    const td = new Date(), pd = n => ('0' + n).slice(-2), todayStr = td.getFullYear() + '-' + pd(td.getMonth() + 1) + '-' + pd(td.getDate());
     $('dBody').innerHTML = (k.warn ? '<div class="warnbar">⚠️ 安全提醒：' + esc(c.nt || c.n) + '</div>' : '') +
       (k.pv ? '<div class="pvbar">☀️ 光伏用户：作业前注意防反送电</div>' : '') +
       fld('户名', 'e_n', c.n) + fld('电话', 'e_p', c.p, 'tel') + fld('资产编号', 'e_c', c.c) + fld('用户编号', 'e_u', c.u) + fld('大屋 / 院子', 'e_h', c.h) + fld('地址', 'e_a', c.a) +
       '<div class="field"><label>备注（表箱在哪儿、几楼、狗凶、有光伏、老人独居…）</label><textarea id="e_nt" style="min-height:60px;font-family:inherit;font-size:14px">' + esc(c.nt) + '</textarea></div>' +
       '<div class="field"><label>照片 <span style="float:right;color:#374151"><input type="checkbox" id="chkWm" style="width:auto;vertical-align:middle"' + (USE_WM ? ' checked' : '') + '> 拍照加工作水印</span></label><div class="phs" id="phBox"></div></div>' +
-      '<div class="field"><label>维修流水账（自动带日期）</label><div class="logbox" id="logBox"></div>' +
-      '<div class="logadd"><input type="text" id="logInp" placeholder="如：换了63A空开、紧固表尾线"><button id="logAdd" class="ghost">记一笔</button></div></div>' +
+      '<div class="field"><label>维修流水账（默认今天，点日期可改）</label><div class="logbox" id="logBox"></div>' +
+      '<div class="logadd"><input type="date" id="logDate" value="' + todayStr + '"><input type="text" id="logInp" placeholder="如：换了63A空开、紧固表尾线"><button id="logAdd" class="ghost">记一笔</button></div></div>' +
       '<div class="tip">坐标：' + (c.lat == null ? '还没定位（点「去这里」开始标）' : c.lat.toFixed(6) + ', ' + c.lng.toFixed(6)) + '</div>';
     $('chkWm').onchange = e => { USE_WM = !!e.target.checked; try { localStorage.setItem('metmap.wm', USE_WM ? '1' : '0'); } catch (er) {} };
     $('logAdd').onclick = () => {
       const m = val('logInp'); if (!m) return;
-      const d = new Date(), p = n => ('0' + n).slice(-2);
-      c.log = c.log || []; c.log.unshift({ t: p(d.getMonth() + 1) + '-' + p(d.getDate()), m });
-      $('logInp').value = ''; rebuildIndex(); persist(); renderLogs(c); toast('已记入维修账');
+      const ds = val('logDate') || todayStr;
+      const label = ds.startsWith(td.getFullYear() + '-') ? ds.slice(5) : ds;
+      c.log = c.log || []; c.log.unshift({ id: 'l_' + uid(), t: label, m, ph: 0 });
+      $('logInp').value = ''; rebuildIndex(); persist(); renderLogs(c); toast('已记入维修账，可点 📷 补拍现场照');
     };
     open('mDetail'); renderPhotos(id); renderLogs(c);
   }

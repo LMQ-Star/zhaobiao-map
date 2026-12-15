@@ -193,10 +193,10 @@ async function connectCDP(port) {
     ok('加入今日待办后胶囊计数更新', await cdp.ev(`chipJob.textContent.includes('1')`));
     await cdp.ev(`MM.edit(${JSON.stringify(todoId)})`);
     await sleep(150);
-    ok('详情弹窗打开且含水印开关与维修流水账', await cdp.ev(`mDetail.classList.contains('on') && !!document.getElementById('chkWm') && !!document.getElementById('logInp')`));
+    ok('详情弹窗打开且含水印开关与默认今天日期的维修流水账', await cdp.ev(`mDetail.classList.contains('on') && !!document.getElementById('chkWm') && !!document.getElementById('logInp') && /^\\d{4}-\\d{2}-\\d{2}$/.test(document.getElementById('logDate').value)`));
     await cdp.ev(`document.getElementById('logInp').value='换了63A空开'; document.getElementById('logAdd').click();`);
-    await sleep(100);
-    ok('维修流水账记一笔成功', await cdp.ev(`document.getElementById('logBox').textContent.includes('换了63A空开')`));
+    await sleep(150);
+    ok('维修流水账记一笔成功且带拍照按钮', await cdp.ev(`document.getElementById('logBox').textContent.includes('换了63A空开') && !!document.querySelector('#logBox button[data-lp]')`));
     await cdp.ev(`document.getElementById('e_nt').value='表箱在墙角，狗凶，有光伏'; dSave.click();`);
     await sleep(150);
     ok('保存详情关闭', await cdp.ev(`!mDetail.classList.contains('on')`));
