@@ -190,10 +190,12 @@ async function connectCDP(port) {
     // 完整报修闭环：加待办填问题 → 待办页看问题/改问题 → 修完结单自动记入独立维修流水账 → 个人资料与维修账彻底分离
     await cdp.ev(`MM.toggleJob(${JSON.stringify(todoId)})`);
     await sleep(100);
-    ok('加入待办弹出报修问题填写框', await cdp.ev(`mJob.classList.contains('on') && !!document.getElementById('jNote')`));
+    ok('加入待办弹出报修问题填写框', await cdp.ev(`mJob.classList.contains('on') && !!document.getElementById('jNote') && !!jTags.querySelector('.qtag-add') && !!jTags.querySelector('.qtag-x')`));
+    await cdp.ev(`(() => { const _p = window.prompt; window.prompt = () => '农排抽水'; jTags.querySelector('.qtag-add').click(); window.prompt = _p; })()`);
+    ok('报修快捷标签支持自定义新增并删除', await cdp.ev(`jTags.textContent.includes('农排抽水') && (jTags.querySelector('.qtag-x').click(), !jTags.textContent.includes('跳闸合不上'))`));
     await cdp.ev(`jNote.value='总开关合不上'; jOk.click();`);
     await sleep(120);
-    ok('加入待办后底部角标与待办卡片显示报修问题', await cdp.ev(`tabJobBadge.textContent === '1' && (tabJobs.click(), list.innerHTML.includes('总开关合不上') && list.innerHTML.includes('改问题') && list.innerHTML.includes('修完结单'))`));
+    ok('加入待办后底部角标与待办卡片显示报修问题与电话按钮', await cdp.ev(`tabJobBadge.textContent === '1' && (tabJobs.click(), list.innerHTML.includes('总开关合不上') && list.innerHTML.includes('改问题') && list.innerHTML.includes('修完结单') && !!list.querySelector('button[data-call]'))`));
     await cdp.ev(`document.querySelector('#list button[data-done]').click();`);
     await sleep(150);
     ok('点修完结单打开独立维修流水账（带默认日期/时间与问题预填）', await cdp.ev(`mLog.classList.contains('on') && /^\\d{4}-\\d{2}-\\d{2}$/.test(logDate.value) && /^\\d{2}:\\d{2}$/.test(logTime.value) && logInp.value.includes('总开关合不上')`));

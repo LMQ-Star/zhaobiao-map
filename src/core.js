@@ -292,6 +292,6 @@
 
   return {
     wgs2gcj, gcj2wgs, dist, fmtDist, parseText, deriveKey, seal, unseal, newSalt,
-    b64, ub64, toCsv, toKml, parseKml, parseGpx, parseAny, matchPoints, unzipKmz, ITER
+    b64, ub64, toCsv, toKml, parseKml, parseGpx, parseAny, parseDesc, matchPoints, unzipKmz, ITER
   };
 });

@@ -11,8 +11,40 @@
   let idMap = new Map(), houses = [], doneCnt = 0, demoCnt = 0, jobCnt = 0, M = null, DB = null, watchId = null;
   let fbTimer = 0, pTimer = 0, fails = 0, lockUntil = 0, editId = null, logId = null, logFinishMode = false, jobEditId = null, parsed = null, kmlPts = null, kmlRes = null, undoSnap = null, phUrls = [], tileUrls = [];
   const DEF_TDT = '68dcb13a157b4056724672180b8b21ea';
+  const DEF_JTAGS = ['跳闸合不上', '家里停电', '表箱故障', '电压偏低', '换表/装表', '进户线隐患'];
+  const DEF_LTAGS = ['换63A空开', '紧固表尾线', '更换电能表', '处理进户线', '已恢复供电'];
   let TDT_TK = DEF_TDT; try { TDT_TK = localStorage.getItem('metmap.tdt') || DEF_TDT; } catch (e) {}
   let USE_WM = true; try { USE_WM = localStorage.getItem('metmap.wm') !== '0'; } catch (e) {}
+  const loadTags = (k, def) => { try { const a = JSON.parse(localStorage.getItem(k) || 'null'); return Array.isArray(a) ? a : def.slice(); } catch (e) { return def.slice(); } };
+  const saveTags = (k, arr) => { try { localStorage.setItem(k, JSON.stringify(arr)); } catch (e) {} };
+  const telOf = c => {
+    const raw = (c && c.p || '').replace(/[^\d\-]/g, '');
+    if (raw.replace(/\D/g, '').length >= 7) return raw;
+    const m = ((c && c.a) + ' ' + (c && c.nt)).match(/1[3-9]\d{9}/);
+    return m ? m[0] : '';
+  };
+  function renderTags(boxId, storeKey, defArr, inpId) {
+    const box = $(boxId); if (!box) return;
+    const arr = loadTags(storeKey, defArr);
+    box.innerHTML = arr.map((t, i) => '<span class="qtag-wrap"><button type="button" class="qtag" data-v="' + esc(t) + '">' + esc(t) + '</button><button type="button" class="qtag-x" data-del="' + i + '" aria-label="删除">×</button></span>').join('') +
+      '<button type="button" class="qtag-add" data-add="1">＋ 加标签</button>';
+    box.onclick = e => {
+      const del = e.target.closest && e.target.closest('[data-del]');
+      if (del) { arr.splice(+del.getAttribute('data-del'), 1); saveTags(storeKey, arr); return renderTags(boxId, storeKey, defArr, inpId); }
+      if (e.target.closest && e.target.closest('[data-add]')) {
+        const nv = prompt('输入新的常用标签（如：农排抽水、换漏保、树障清理）：');
+        if (nv && nv.trim()) { const s = nv.trim().slice(0, 18); if (!arr.includes(s)) { arr.push(s); saveTags(storeKey, arr); } renderTags(boxId, storeKey, defArr, inpId); }
+        return;
+      }
+      const tag = e.target.closest && e.target.closest('.qtag');
+      if (tag) {
+        const inp = $(inpId); if (!inp) return;
+        const v = tag.getAttribute('data-v');
+        inp.value = inp.value ? (inp.value.replace(/[，, ]+$/, '') + '，' + v) : v;
+        inp.focus();
+      }
+    };
+  }
 
   function toast(msg, ms) {
     const el = $('fb'); if (!el) return;
@@ -133,12 +165,25 @@
   function persist() { clearTimeout(pTimer); pTimer = setTimeout(() => persistNow().catch(() => toast('保存失败：手机空间不足？', 4000)), 300); }
   const lockMsg = t => { $('lockMsg').textContent = t || ''; };
   function applyLoaded(data) {
-    S.cs = (data && Array.isArray(data.cs) ? data.cs : demoData()).map(norm);
+    let fixed = false;
+    S.cs = (data && Array.isArray(data.cs) ? data.cs : demoData()).map(raw => {
+      const c = norm(raw);
+      // 自动清洗旧版导入时堆在地址栏里的结构化字段，不覆盖已手填的栏位
+      if (!c.c && !c.p && /(资产编号|用户编号|电话|大屋)\s*[:：]/.test(c.a)) {
+        const f = C.parseDesc(c.a);
+        if (f.c || f.u || f.p || f.h) {
+          c.c = f.c || c.c; c.u = f.u || c.u; c.p = f.p || c.p; c.h = f.h || c.h; c.v = f.v || c.v;
+          c.a = f.a || c.a; c.nt = c.nt || f.nt; fixed = true;
+        }
+      }
+      return c;
+    });
     if (data && data.tileSet && data.tile) S.tile = data.tile;
     if (data && typeof data.tileSet === 'boolean') S.tileSet = data.tileSet;
     if (data && data.filter) S.filter = data.filter;
     if (data && typeof data.autoNext === 'boolean') S.autoNext = data.autoNext;
     rebuildIndex();
+    if (fixed) persist();
   }
 
   async function setup(pin, pin2) {
@@ -485,12 +530,13 @@
       c.h && '<b>大屋</b> ' + esc(c.h), c.a && esc(c.a), c.nt && '<b>备注</b> ' + esc(c.nt),
       S.me && isFinite(c._d) && '<b>离你</b> ' + C.fmtDist(c._d)
     ].filter(Boolean).map(r => '<div class="pop-row">' + r + '</div>').join('');
-    const pop = $('pop');
+    const pop = $('pop'), tel = telOf(c);
     pop.innerHTML = '<button class="pop-x" onclick="MM.closePop()">✕</button><div class="pop-name">' + esc(c.n || '(未命名)') + '</div>' + alerts + rows +
       (c.td && c.tdm ? '<div class="pvbar" style="margin-top:4px">📋 待办问题：' + esc(c.tdm) + '</div>' : '') +
       (c.photos ? '<div class="pop-ph">📷 ' + c.photos + ' 张照片</div>' : '') +
       (c.log && c.log.length ? '<div class="pop-ph">🛠️ 最近维修：' + esc(c.log[0].t + ' ' + c.log[0].m) + '</div>' : '') +
       '<div class="pop-acts"><button class="primary" onclick="MM.go(\'' + c.id + '\')">导航</button>' +
+      '<button class="' + (tel ? 'p-call' : '') + '" onclick="MM.call(\'' + c.id + '\')">' + (tel ? '📞 电话' : '📞 填电话') + '</button>' +
       '<button onclick="MM.toggleJob(\'' + c.id + '\')">' + (c.td ? '✓修完结单' : '+待办') + '</button>' +
       '<button onclick="MM.logs(\'' + c.id + '\')">维修账' + (rep ? '(' + rep + ')' : '') + '</button>' +
       '<button onclick="MM.edit(\'' + c.id + '\')">资料</button>' +
@@ -538,24 +584,26 @@
         (k.pv ? ' <span class="badge pv">光伏</span>' : '') + (k.dev ? ' <span class="badge dev">设备</span>' : '') +
         (c.d ? ' <span class="badge">示例</span>' : '');
       if (S.tab === 'jobs') {
-        const tel = (c.p || '').replace(/\D/g, ''), rep = (c.log || []).length;
+        const tel = telOf(c), rep = (c.log || []).length;
         html += '<div class="jcard" data-id="' + c.id + '"><div class="jcard-top"><div style="min-width:0;flex:1" data-jump="' + c.id + '"><div class="nm">' +
           esc(c.n || '(未命名)') + tags + '</div><div class="sub">' + esc([c.h, c.a].filter(Boolean).join(' · ') || '未填地址') +
           (c.tdt ? ' · 接单 ' + esc(c.tdt) : '') + '</div></div>' + (d ? '<div class="dist">' + d + '</div>' : '') + '</div>' +
           '<div class="jcard-prob" data-jedit="' + c.id + '"><b>报修问题：</b>' + (c.tdm ? esc(c.tdm) : '<span style="color:#9ca3af">点击补充报修原因/故障现象…</span>') + '</div>' +
           '<div class="jcard-acts">' +
           (c.lat != null ? '<button class="jb-nav" data-go="' + c.id + '">🧭 导航</button>' : '<button class="rbtn todo" data-bind="' + c.id + '">📍 先定位</button>') +
-          (tel ? '<a class="jb-call" href="tel:' + esc(tel) + '">📞 电话</a>' : '') +
+          '<button class="' + (tel ? 'jb-call' : '') + '" data-call="' + c.id + '">' + (tel ? '📞 电话' : '📞 填电话') + '</button>' +
           '<button data-jedit="' + c.id + '">✏️ 改问题</button>' +
           '<button data-log="' + c.id + '">🛠️ 维修账' + (rep ? '(' + rep + ')' : '') + '</button>' +
           '<button data-info="' + c.id + '">👤 资料</button>' +
           '<button class="jb-done" data-done="' + c.id + '">✓ 修完结单</button></div></div>';
       } else {
+        const tel = telOf(c);
         html += '<div class="row' + (S.sel === c.id ? ' sel' : '') + '" data-id="' + c.id + '"><div style="min-width:0"><div class="nm">' +
           esc(c.n || '(未命名)') + tags + '</div><div class="sub">' + esc([c.h, c.a].filter(Boolean).join(' · ') || '未填地址') +
-          '</div>' + (c.c ? '<div class="sub">' + esc(c.c) + '</div>' : '') + '</div><div class="right">' +
-          (c.lat != null ? '<div class="rbtns"><button class="rbtn" data-go="' + c.id + '">导航</button></div>' : '<button class="rbtn todo" data-bind="' + c.id + '">定位</button>') +
-          (d ? '<div class="dist">' + d + '</div>' : '') + '</div></div>';
+          '</div>' + (c.c ? '<div class="sub">' + esc(c.c) + '</div>' : '') + '</div><div class="right"><div class="rbtns">' +
+          '<button class="rbtn call' + (tel ? '' : ' empty') + '" data-call="' + c.id + '" title="' + (tel ? '拨打电话' : '补填电话') + '">📞</button>' +
+          (c.lat != null ? '<button class="rbtn" data-go="' + c.id + '">导航</button>' : '<button class="rbtn todo" data-bind="' + c.id + '">定位</button>') +
+          '</div>' + (d ? '<div class="dist">' + d + '</div>' : '') + '</div></div>';
       }
     }
     if (arr.length > LIST_CAP) html += '<div class="empty" style="padding:14px">还有 ' + (arr.length - LIST_CAP) + ' 户没显示。<br>用上面的搜索框缩小范围。</div>';
@@ -793,6 +841,7 @@
     $('jTitle').textContent = (c.td && editOnly ? '修改报修问题：' : '加入今日待办：') + (c.n || '用户');
     $('jNote').value = c.tdm || '';
     $('jOk').textContent = (c.td && editOnly) ? '保存问题' : '确定加入待办';
+    renderTags('jTags', 'metmap.jtags', DEF_JTAGS, 'jNote');
     open('mJob');
     setTimeout(() => $('jNote').focus(), 60);
   }
@@ -816,14 +865,11 @@
       (c.td && c.tdm ? '<div class="pvbar">📋 本次报修问题：' + esc(c.tdm) + (c.tdt ? '（' + esc(c.tdt) + '）' : '') + '</div>' : '') +
       '<div class="field"><label>工作日期与时间（默认此刻，可修改）</label>' +
       '<div class="logadd"><input type="date" id="logDate" value="' + nw.date + '"><input type="time" id="logTime" value="' + nw.time + '"></div></div>' +
-      '<div class="field"><label>本次故障原因与处理总结</label>' +
-      '<div class="qtags" id="lTags"><button type="button" class="qtag">换63A空开</button><button type="button" class="qtag">紧固表尾线</button><button type="button" class="qtag">更换电能表</button><button type="button" class="qtag">处理进户线</button><button type="button" class="qtag">已恢复供电</button></div>' +
+      '<div class="field"><label>本次故障原因与处理总结（点标签填入，点 × 删除，点 ＋ 自己加）</label>' +
+      '<div class="qtags" id="lTags"></div>' +
       '<textarea id="logInp" style="min-height:66px;font-family:inherit;font-size:14px" placeholder="写明问题与处理结果，如：表尾线烧蚀松动，已剪线重接并紧固">' + esc(finishJob && c.tdm ? (c.tdm + '，已处理：') : '') + '</textarea></div>' +
       '<div class="field"><label>历史维修记录（共 ' + rep + ' 次 · 点每条右侧 📷 可补拍现场照）</label><div class="logbox" id="logBox"></div></div>';
-    $('lTags').onclick = e => {
-      const b = e.target.closest && e.target.closest('.qtag'); if (!b) return;
-      const inp = $('logInp'); inp.value = inp.value ? (inp.value.replace(/[，, ]+$/, '') + '，' + b.textContent) : b.textContent; inp.focus();
-    };
+    renderTags('lTags', 'metmap.ltags', DEF_LTAGS, 'logInp');
     open('mLog'); renderLogs(c);
   }
   function saveLogEntry() {
@@ -850,10 +896,10 @@
     const c = byId(id); if (!c) return;
     editId = id; $('dTitle').textContent = (c.n || '新建用户') + ' · 个人资料';
     const k = c._k || kindOf(c), rep = (c.log || []).length;
-    const telNum = (c.p || '').replace(/\D/g, '');
+    const telNum = telOf(c);
     $('dBody').innerHTML = (k.warn ? '<div class="warnbar">⚠️ 安全提醒：' + esc(c.nt || c.n) + '</div>' : '') +
       (k.pv ? '<div class="pvbar">☀️ 光伏用户：作业前注意防反送电</div>' : '') +
-      '<div class="dquick">' + (telNum ? '<a class="dq-call" href="tel:' + esc(telNum) + '">📞 拨打电话</a>' : '') +
+      '<div class="dquick"><button type="button" id="dqCall" class="' + (telNum ? 'dq-call' : '') + '">' + (telNum ? '📞 拨打电话' : '📞 补填电话') + '</button>' +
       '<button type="button" id="dqCam">📷 拍表箱照</button><button type="button" id="dqLog">🛠️ 维修账' + (rep ? '(' + rep + ')' : '') + '</button></div>' +
       '<div class="fgrid">' + fld('户名', 'e_n', c.n) + fld('所属村（留空自动分）', 'e_v', c.v) + '</div>' +
       '<div class="fgrid">' + fld('电话', 'e_p', c.p, 'tel') + fld('大屋 / 院子', 'e_h', c.h) + '</div>' +
@@ -861,7 +907,21 @@
       fld('地址', 'e_a', c.a) +
       '<div class="field"><label>长期备注（表箱在哪儿、几楼、狗凶、有光伏、老人独居…）</label><textarea id="e_nt" style="min-height:58px;font-family:inherit;font-size:14px">' + esc(c.nt) + '</textarea></div>' +
       '<div class="field"><label>表箱 / 房屋照片 <span style="float:right;color:#374151"><input type="checkbox" id="chkWm" style="width:auto;vertical-align:middle"' + (USE_WM ? ' checked' : '') + '> 拍照加工作水印</span></label><div class="phs" id="phBox"></div></div>' +
-      '<div class="tip">坐标：' + (c.lat == null ? '还没定位（点「去这里」开始标）' : c.lat.toFixed(6) + ', ' + c.lng.toFixed(6)) + '</div>';
+      '<div class="tip">坐标：' + (c.lat == null ? '还没定位（点「去这里」开始标）' : c.lat.toFixed(6) + ', ' + c.lng.toFixed(6)) + '</div>' +
+      '<button type="button" id="dDel" class="btn-del">删除这一户</button>';
+    $('dDel').onclick = () => {
+      if (!confirm('确定删除「' + (c.n || '这一户') + '」？删掉后不可恢复。')) return;
+      S.cs = S.cs.filter(x => x.id !== c.id);
+      if (S.sel === c.id) S.sel = null;
+      if (S.popId === c.id) closePop();
+      rebuildIndex(); persist(); renderList(); M.draw(); revokePh(); close('mDetail');
+      toast('已删除');
+    };
+    $('dqCall').onclick = () => {
+      const cur = (val('e_p') || telNum || '').replace(/[^\d\-]/g, '');
+      if (cur.replace(/\D/g, '').length >= 7) { location.href = 'tel:' + cur; return; }
+      const inp = $('e_p'); if (inp) { inp.focus(); toast('请直接输入电话号码后点保存'); }
+    };
     $('dqCam').onclick = () => { $('camPick').value = ''; $('camPick').dataset.for = id; $('camPick').dataset.log = ''; $('camPick').click(); };
     $('dqLog').onclick = () => { revokePh(); close('mDetail'); openLog(id, false); };
     $('chkWm').onchange = e => { USE_WM = !!e.target.checked; try { localStorage.setItem('metmap.wm', USE_WM ? '1' : '0'); } catch (er) {} };
@@ -1232,6 +1292,8 @@
       if (lgBtn) { e.stopPropagation(); return openLog(lgBtn.getAttribute('data-log'), false); }
       const inBtn = e.target.closest && e.target.closest('button[data-info]');
       if (inBtn) { e.stopPropagation(); return openDetail(inBtn.getAttribute('data-info')); }
+      const callBtn = e.target.closest && e.target.closest('button[data-call]');
+      if (callBtn) { e.stopPropagation(); return window.MM.call(callBtn.getAttribute('data-call')); }
       const goBtn = e.target.closest && e.target.closest('button[data-go]');
       if (goBtn) { e.stopPropagation(); return window.MM.go(goBtn.getAttribute('data-go')); }
       const bdBtn = e.target.closest && e.target.closest('button[data-bind]');
@@ -1278,10 +1340,6 @@
       toast('已移出今日待办');
     };
     $('jCancel').onclick = () => close('mJob'); $('jOk').onclick = saveJobModal;
-    $('jTags').onclick = e => {
-      const b = e.target.closest && e.target.closest('.qtag'); if (!b) return;
-      const inp = $('jNote'); inp.value = inp.value ? (inp.value.replace(/[，, ]+$/, '') + '，' + b.textContent) : b.textContent; inp.focus();
-    };
     $('dLocate').onclick = () => {
       const c = byId(editId); revokePh(); close('mDetail'); if (!c) return;
       if (c.lat != null) { S.sel = c.id; switchTab('map'); renderList(); M.flyTo(c.lat, c.lng, Math.max(M.getZoom(), 17), 350); setTimeout(() => openPop(c.id), 360); } else bindFor(c.id, null);
@@ -1309,6 +1367,18 @@
   }
 
   window.MM = {
+    call: id => {
+      const c = byId(id); if (!c) return;
+      const t = telOf(c);
+      if (t) { location.href = 'tel:' + t; return; }
+      const nv = prompt('给「' + (c.n || '用户') + '」补填联系电话（保存后以后点一下直接拨打）：', '');
+      if (!nv || !nv.trim()) return;
+      c.p = nv.trim(); rebuildIndex(); persist(); renderList();
+      if (S.popId === c.id) openPop(c.id);
+      const nt = telOf(c);
+      if (nt && confirm('已保存电话 ' + c.p + '，现在立即拨打？')) location.href = 'tel:' + nt;
+      else toast('已保存电话：' + c.p);
+    },
     go: id => {
       const c = byId(id); if (!c || c.lat == null) return toast('还没定位');
       if (window.AndroidBridge && window.AndroidBridge.openAmap) { window.AndroidBridge.openAmap(c.lat, c.lng, c.n || '用户'); return; }

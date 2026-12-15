@@ -116,7 +116,7 @@ def main():
     # 7. 自动生成热更新 / 整包更新清单 dist/version.json（指向版本 tag 避免 CDN 旧缓存，SHA-256 100% 匹配）
     sha = lambda p: hashlib.sha256(open(p, 'rb').read()).hexdigest()
     repo = 'LMQ-Star/zhaobiao-map'
-    web_ver = '2.6'
+    web_ver = '2.7'
     ref = 'v' + web_ver
     mirrors = lambda f: ','.join([
         f'https://lmq-star.github.io/zhaobiao-map/dist/{f}',
@@ -127,7 +127,7 @@ def main():
         'webVer': web_ver,
         'apkCode': 7,
         'apkName': '1.5.3',
-        'notes': ['打通完整报修闭环：点「+待办」可立刻填报修问题（带跳闸/停电/表箱故障等快捷标签），自动记接单时间', '「待办」页升级为报修卡片：直接展示报修问题，点一下可随时改问题，底部配「导航 / 电话 / 改问题 / 维修账 / 资料 / 修完结单」', '「个人资料」与「维修流水账」彻底分开：资料只管户主信息和表箱照，维修账独立管理每次维修的日期、时间、问题总结和现场完工照', '点「✓ 修完结单」自动打开维修账并预填报修问题，写两句处理结果即可一键记账并结单，不再漏记流水账'],
+        'notes': ['报修问题与维修总结的快捷标签全部支持自己新增（＋ 加标签）和删减（×），永久记住你的常用词', '地图气泡、用户列表、待办卡片、个人资料全部配齐一键电话按钮：有号码直接拉起手机拨号，没号码点一下立刻补填并保存，补完直接就能打', '自动整理旧版导进来的历史数据：更新后打开软件，原本堆在地址栏里的资产编号、用户编号、电话、大屋会自动归位，不用手动重导', '个人资料底部新增「删除这一户」按钮，错建或销户随时删'],
         'htmlUrl': mirrors('app.html'),
         'htmlSha256': sha(os.path.join(DIST, 'app.html')),
         'apkUrl': mirrors('app.apk'),

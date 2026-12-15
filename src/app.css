@@ -69,8 +69,12 @@ button.wide{width:100%}
 .logadd input[type=time]{width:92px}
 .logadd input[type=text]{flex:1;min-width:140px;height:34px;padding:0 9px;font-size:13px}
 .logadd button{height:34px}
-.qtags{display:flex;gap:5px;flex-wrap:wrap;margin:4px 0 8px}
-.qtag{height:26px;padding:0 8px;border-radius:13px;font-size:12px;background:#f3f4f6;border:1px solid var(--line);color:#374151}
+.qtags{display:flex;gap:5px;flex-wrap:wrap;margin:4px 0 8px;align-items:center}
+.qtag-wrap{display:inline-flex;align-items:center;border-radius:13px;background:#f3f4f6;border:1px solid var(--line);overflow:hidden}
+.qtag{height:26px;padding:0 6px 0 9px;border:0;border-radius:0;font-size:12px;background:transparent;color:#374151}
+.qtag-x{height:26px;width:20px;padding:0;border:0;border-radius:0;background:transparent;color:#9ca3af;font-size:13px;line-height:1}
+.qtag-add{height:26px;padding:0 9px;border-radius:13px;font-size:12px;background:#eff6ff;border:1px dashed #93c5fd;color:#1d4ed8;font-weight:600}
+.pop-acts .p-call{background:#ecfdf5;border-color:#a7f3d0;color:#047857;font-weight:600}
 .jcard{background:#fff;border:1px solid #fed7aa;border-radius:12px;padding:10px 11px;margin-bottom:8px}
 .jcard-top{display:flex;align-items:flex-start;gap:8px}
 .jcard-prob{margin:7px 0;padding:7px 9px;border-radius:8px;background:#fff7ed;border:1px solid #ffedd5;color:#9a3412;font-size:13px;line-height:1.45;cursor:pointer}
@@ -120,6 +124,9 @@ button.wide{width:100%}
 .rbtn{height:28px;padding:0 10px;border-radius:8px;font-size:12px;font-weight:600;border:1px solid #bfdbfe;background:#eff6ff;color:#1d4ed8}
 .rbtn.todo{border-color:#fde68a;background:#fffbeb;color:#b45309}
 .rbtn.done{border-color:#bbf7d0;background:#f0fdf4;color:#15803d}
+.rbtn.call{border-color:#a7f3d0;background:#ecfdf5;color:#047857;padding:0 8px}
+.rbtn.call.empty{border-color:var(--line);background:#f8fafc;color:#6b7280}
+.btn-del{width:100%;margin-top:8px;border-color:#fecaca;background:#fef2f2;color:#dc2626;font-weight:600}
 .more-head{padding:14px 16px 10px;font-size:17px;font-weight:700;background:#fff;border-bottom:1px solid var(--line);flex:none}
 .more-scroll{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:10px 12px 18px}
 .mcard{background:#fff;border:1px solid #eef0f2;border-radius:12px;padding:0 12px;margin-bottom:10px}
