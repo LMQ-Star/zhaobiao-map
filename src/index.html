@@ -24,20 +24,20 @@
   </div>
 </div>
 
-<div id="app" class="hidden">
+<div id="app" class="hidden tab-map">
   <div id="map"></div>
   <div id="pop" class="pop"></div>
 
-  <header class="top">
+  <header class="top" id="topBar">
     <div class="searchrow">
       <div class="qwrap">
         <input id="q" type="search" placeholder="搜户名 / 编号 / 电话 / 大屋" autocomplete="off" spellcheck="false">
         <button id="btnClear" aria-label="清空搜索">✕</button>
       </div>
-      <button id="btnImport" class="topbtn">导入</button>
-      <button id="btnMore" class="topbtn icon" aria-label="更多">⋮</button>
+      <button id="btnAdd" class="topbtn users-only">＋新建</button>
+      <button id="btnImport" class="topbtn users-only">导入</button>
     </div>
-    <div class="chips">
+    <div class="chips users-only">
       <button class="chip on" data-f="all">全部</button>
       <button class="chip" data-f="job" id="chipJob">待办</button>
       <button class="chip" data-f="todo">待定位</button>
@@ -64,11 +64,22 @@
     <button id="btnBindOk" class="primary">就这里</button>
   </div>
 
-  <section class="sheet" id="sheet">
-    <div class="grip" id="grip"></div>
+  <section class="page" id="sheet">
     <div class="sheet-head"><span id="listTitle">我的用户</span><span class="count" id="listCount"></span><select id="selVillage" class="vsel"></select></div>
     <div class="list" id="list"></div>
   </section>
+
+  <section class="page page-more" id="pageMore">
+    <div class="more-head">更多工具与设置</div>
+    <div class="more-scroll" id="moreBody"></div>
+  </section>
+
+  <nav class="tabbar" id="tabbar">
+    <button class="tab on" data-tab="map" id="tabMap"><span class="ti">🗺️</span><span>地图</span></button>
+    <button class="tab" data-tab="users" id="tabUsers"><span class="ti">👥</span><span>用户</span></button>
+    <button class="tab" data-tab="jobs" id="tabJobs"><span class="ti">📋</span><span>待办</span><i class="tbadge" id="tabJobBadge"></i></button>
+    <button class="tab" data-tab="more" id="btnMore"><span class="ti">⚙️</span><span>更多</span></button>
+  </nav>
 
   <div class="fb" id="fb"></div>
 </div>
@@ -99,14 +110,6 @@
       <button id="dLocate" class="ghost">去这里</button>
       <button id="dSave" class="primary">保存</button>
     </div>
-  </div>
-</div>
-
-<div class="mask" id="mMore">
-  <div class="dlg">
-    <h3>更多</h3>
-    <div class="body" id="moreBody"></div>
-    <div class="foot"><button id="moreClose" class="ghost">关闭</button></div>
   </div>
 </div>
 

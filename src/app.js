@@ -7,7 +7,7 @@
   const open = id => $(id).classList.add('on'), close = id => $(id).classList.remove('on');
   const val = id => ($(id) ? $(id).value.trim() : '');
 
-  const S = { cs: [], tile: 'tdt', tileSet: false, sel: null, q: '', me: null, bind: null, key: null, salt: null, filter: 'all', village: '', hidePins: false, autoNext: true, locked: true, setupMode: false, popId: null };
+  const S = { cs: [], tile: 'tdt', tileSet: false, sel: null, q: '', me: null, bind: null, key: null, salt: null, filter: 'all', village: '', hidePins: false, autoNext: true, locked: true, setupMode: false, popId: null, tab: 'map' };
   let idMap = new Map(), houses = [], doneCnt = 0, demoCnt = 0, jobCnt = 0, M = null, DB = null, watchId = null;
   let fbTimer = 0, pTimer = 0, fails = 0, lockUntil = 0, editId = null, parsed = null, kmlPts = null, kmlRes = null, undoSnap = null, phUrls = [], tileUrls = [];
   const DEF_TDT = '68dcb13a157b4056724672180b8b21ea';
@@ -73,6 +73,7 @@
       if (c.td) jobCnt++;
     }
     const cj = $('chipJob'); if (cj) cj.textContent = jobCnt ? ('待办(' + jobCnt + ')') : '待办';
+    const jb = $('tabJobBadge'); if (jb) { jb.textContent = jobCnt > 99 ? '99+' : String(jobCnt); jb.classList.toggle('on', jobCnt > 0); }
     const sv = $('selVillage');
     if (sv) {
       const vs = [...vMap.entries()].sort((a, b) => b[1] - a[1]);
@@ -216,7 +217,7 @@
       const iz = Math.max(3, Math.min(18, Math.round(z))), n = 1 << iz, ts = 256 * Math.pow(2, z - iz);
       const wx = cx * n * ts, wy = cy * n * ts, active = new Set();
       // 只加载顶部栏以下、底部列表以上真正可见的区域，砍掉 60%+ 无效瓦片请求
-      const visTop = 80, visBot = Math.max(200, H - (sheetH() || 0) + 16);
+      const visTop = 64, visBot = Math.max(200, H - 56);
       const x0 = Math.floor((wx - W / 2) / ts), x1 = Math.floor((wx + W / 2) / ts);
       const y0 = Math.max(0, Math.floor((wy - H / 2 + visTop) / ts)), y1 = Math.min(n - 1, Math.floor((wy - H / 2 + visBot) / ts));
       let baseReady = true;
@@ -452,8 +453,8 @@
 
     M = {
       resize, draw: sched, setView, flyTo, fitBounds, zoomBy: dz => zoomAt(W / 2, H / 2, z + dz),
-      getZoom: () => z, getCenter: () => toLL(W / 2, H / 2), getCross: () => toLL(W / 2, H * 0.38),
-      getViewBounds: () => ({ a: toLL(0, 80), b: toLL(W, Math.max(200, H - (sheetH() || 0))) }),
+      getZoom: () => z, getCenter: () => toLL(W / 2, H / 2), getCross: () => toLL(W / 2, H * 0.46),
+      getViewBounds: () => ({ a: toLL(0, 64), b: toLL(W, Math.max(200, H - 56)) }),
       toScrLL: (lat, lng) => { const [mx, my] = gcj2disp(lat, lng); return toScr(mx, my); },
       setSources: srcs => { sources = srcs; tileCache.forEach(t => t.img.remove()); tileCache.clear(); tileUrls.forEach(u => URL.revokeObjectURL(u)); tileUrls = []; draw(); }
     };
@@ -537,7 +538,7 @@
       html += '<div class="row' + (S.sel === c.id ? ' sel' : '') + '" data-id="' + c.id + '"><div style="min-width:0"><div class="nm">' +
         esc(c.n || '(未命名)') + tags + '</div><div class="sub">' + esc([c.h, c.a].filter(Boolean).join(' · ') || '未填地址') +
         '</div>' + (c.c ? '<div class="sub">' + esc(c.c) + '</div>' : '') + '</div><div class="right">' +
-        (c.lat != null ? '<button class="rbtn" data-go="' + c.id + '">导航</button>' : '<button class="rbtn todo" data-bind="' + c.id + '">定位</button>') +
+        (c.lat != null ? '<div class="rbtns">' + (S.tab === 'jobs' ? '<button class="rbtn done" data-done="' + c.id + '">✓修完</button>' : '') + '<button class="rbtn" data-go="' + c.id + '">导航</button></div>' : '<button class="rbtn todo" data-bind="' + c.id + '">定位</button>') +
         (d ? '<div class="dist">' + d + '</div>' : '') + '</div></div>';
     }
     if (arr.length > LIST_CAP) html += '<div class="empty" style="padding:14px">还有 ' + (arr.length - LIST_CAP) + ' 户没显示。<br>用上面的搜索框缩小范围。</div>';
@@ -551,8 +552,7 @@
   function onRowClick(id) {
     const c = byId(id); if (!c) return;
     if (c.lat != null) {
-      selectRow(id);
-      if (sheetH() > (window.innerHeight || 780) * 0.52) setSheet((window.innerHeight || 780) * 0.30);
+      selectRow(id); switchTab('map');
       M.flyTo(c.lat, c.lng, Math.max(M.getZoom(), 17), 350); setTimeout(() => openPop(id), 360);
     } else bindFor(id, null);
   }
@@ -560,7 +560,7 @@
   /* ================= 绑定位置 & GPS ================= */
   function bindFor(id, latlng) {
     const c = byId(id); if (!c) return;
-    closePop(); S.sel = id; S.bind = { id, from: latlng || null };
+    closePop(); switchTab('map'); S.sel = id; S.bind = { id, from: latlng || null };
     if (latlng) M.setView(latlng.lat, latlng.lng, Math.max(M.getZoom(), 18));
     else if (c.lat != null) M.setView(c.lat, c.lng, Math.max(M.getZoom(), 18));
     $('bindtxt').innerHTML = '给 <b>' + esc(c.n || '这一户') + '</b> 定位置<br><em>' + (latlng ? '已按你长按的地方标记' : '把地图挪一挪，让十字对准他家电表/门口') + '</em>';
@@ -570,7 +570,7 @@
     if (bh) { bh.style.display = peers.length ? 'block' : 'none'; bh.textContent = '同大屋(' + (peers.length + 1) + '户)'; }
     $('crosshair').classList.add('on'); $('bindbar').classList.add('on');
     if ($('zoomctl')) $('zoomctl').style.display = 'none';
-    setSheet((window.innerHeight || 780) * 0.22); renderList(); M.draw();
+    renderList(); M.draw();
   }
   const closeBind = () => { S.bind = null; $('crosshair') && $('crosshair').classList.remove('on'); $('bindbar') && $('bindbar').classList.remove('on'); if ($('zoomctl')) $('zoomctl').style.display = 'flex'; };
   function onLongPress(ll) { if (S.bind) return; const c = S.sel ? byId(S.sel) : null; if (!c) return toast('先在列表里点一个用户，再长按地图'); bindFor(c.id, ll); }
@@ -824,7 +824,7 @@
       }
     }
     rebuildIndex(); persist(); close('mImport'); parsed = null;
-    setSheet((window.innerHeight || 780) * 0.45); S.filter = 'all'; syncChips(); renderList(); M.draw();
+    S.filter = 'all'; syncChips(); switchTab('users'); renderList(); M.draw();
     toast('导入完成：新增 ' + added + ' 户，更新 ' + updated + ' 户' + (demoCnt && added ? '（示例数据还在，更多 → 清掉示例）' : ''), 3400);
   }
   async function doKmlPreview(quiet) {
@@ -932,13 +932,12 @@
       const inp = document.createElement('input'); inp.type = 'file'; inp.accept = '.html,text/html';
       inp.onchange = async () => {
         const f = inp.files && inp.files[0]; if (!f) return;
-        close('mMore'); toast('正在校验并更新…');
+        toast('正在校验并更新…');
         ab.applyLocalHtml(await f.text(), stamp().slice(0, 8));
       };
       return inp.click();
     }
     if (!silent) {
-      close('mMore');
       $('updTitle').textContent = '正在检查更新…';
       $('updBody').innerHTML = '<div class="tip">正在连接更新服务器，请稍等几秒…</div>';
       $('updGo').style.display = $('updSkip').style.display = 'none';
@@ -987,23 +986,24 @@
     };
     ab.checkUpdate(u);
   }
-  function openMore() {
+  function renderMore() {
     const mi = (id, t, s) => '<div class="menu-item" data-act="' + id + '"><div>' + t + '<small>' + s + '</small></div><div>›</div></div>';
     const hasApp = !!(window.AndroidBridge && window.AndroidBridge.setSecure);
     const secOn = hasApp && window.AndroidBridge.getSecure();
     const appInfo = (hasApp && window.AndroidBridge.getAppInfo) ? JSON.parse(window.AndroidBridge.getAppInfo() || '{}') : null;
     const mg = t => '<div class="mgrp">' + t + '</div>';
     $('moreBody').innerHTML = '<div class="tip">共 <b>' + S.cs.length + '</b> 户，已定位 <b>' + doneCnt + '</b> 户，待定位 <b>' + (S.cs.length - doneCnt) + '</b> 户。</div>' +
-      mg('常用工具') +
+      mg('常用工具') + '<div class="mcard">' +
       mi('inkml', '从奥维导入标注（KML）', '把奥维里标好的点搬过来，自动分栏归村') +
+      mi('impTbl', '导入用户名单（表格/CSV）', '把内网导出的表格批量导进来') +
       (undoSnap ? mi('undo', '撤销上次导入', '回到导入之前') : '') +
       mi('weather', '查看今日天气', '硫市镇实时温度与出门作业提醒') +
       mi('cacheMap', '缓存当前区域卫星图（离线用）', '进山沟没信号也能看清这片屋顶') +
-      (demoCnt ? mi('demo', '清掉示例数据', demoCnt + ' 户假数据') : '') +
-      mg('备份与导出') +
+      (demoCnt ? mi('demo', '清掉示例数据', demoCnt + ' 户假数据') : '') + '</div>' +
+      mg('备份与导出') + '<div class="mcard">' +
       mi('bak', '加密备份', '密文，不含照片') + mi('rst', '恢复备份', '会替换当前全部数据') +
-      mi('kml', '导出 KML（给奥维用）', '只有已定位的点') + mi('csv', '导出 CSV（明文，慎用）', '能拿 Excel 打开') +
-      mg('软件与安全') +
+      mi('kml', '导出 KML（给奥维用）', '只有已定位的点') + mi('csv', '导出 CSV（明文，慎用）', '能拿 Excel 打开') + '</div>' +
+      mg('软件与安全') + '<div class="mcard">' +
       (appInfo ? mi('upd', '一键更新', '当前 v' + (appInfo.webVer || appInfo.apkName || '1.3') + (appInfo.updUrl ? ' · 点此在线检查新版' : ' · 选新版找表地图.html 秒更')) : '') +
       mi('pinToggle', '密码锁保护', S.key ? '已开启（点此关闭）' : '已关闭（点此开启加密锁屏）') +
       (S.key ? mi('lock', '立即上锁', '手机借别人前点一下') + mi('pin', '改密码', '改完记得重新备份') : '') +
@@ -1013,18 +1013,19 @@
       (appInfo ? mi('updUrl', '设置在线更新网址', appInfo.updUrl ? appInfo.updUrl.slice(0, 32) + (appInfo.updUrl.length > 32 ? '…' : '') : '可选：配好网址后免选文件直接联网更') : '') +
       (appInfo && appInfo.hot ? mi('updReset', '恢复内置版本', '回到安装包自带版本') : '') +
       mi('clrCache', '清理离线卫星图缓存', '释放手机存储空间') +
-      mi('clr', '清空全部数据', '不可撤销') +
-      '<div class="tip" style="margin-top:12px">数据只存在你这台手机本地，不上传任何服务器。</div>';
-    open('mMore');
+      mi('clr', '清空全部数据', '不可撤销') + '</div>' +
+      '<div class="tip" style="margin-top:8px">数据只存在你这台手机本地，不上传任何服务器。</div>';
   }
+  function openMore() { switchTab('more'); }
   async function onMoreClick(e) {
     const it = e.target.closest && e.target.closest('.menu-item'); if (!it) return;
     const act = it.getAttribute('data-act');
-    if (act === 'lock') { close('mMore'); return lockNow(); }
+    if (act === 'lock') return lockNow();
+    if (act === 'impTbl') { $('impPrev').style.display = 'none'; $('impText').value = ''; parsed = null; return open('mImport'); }
     if (act === 'secure') {
       if (!window.AndroidBridge || !window.AndroidBridge.setSecure) return;
       const next = !window.AndroidBridge.getSecure();
-      window.AndroidBridge.setSecure(next); openMore();
+      window.AndroidBridge.setSecure(next); renderMore();
       return toast(next ? '已开启防截屏保护' : '已关闭防截屏，现在可以截屏了', 2200);
     }
     if (act === 'upd') return runUpdateCheck(false);
@@ -1033,18 +1034,18 @@
       const info = JSON.parse(ab.getAppInfo() || '{}');
       const inp = prompt('填在线更新网址（version.json 完整链接；留空则点「一键更新」时选本地新版 HTML 更新）', info.updUrl || '');
       if (inp === null) return;
-      ab.setUpdUrl(inp.trim()); openMore();
+      ab.setUpdUrl(inp.trim()); renderMore();
       return toast(inp.trim() ? '在线更新网址已保存' : '已切回本地文件一键更新');
     }
     if (act === 'updReset') {
-      if (confirm('恢复为安装包内置版本？（用户数据不会丢）')) { close('mMore'); window.AndroidBridge.resetWeb(); }
+      if (confirm('恢复为安装包内置版本？（用户数据不会丢）')) window.AndroidBridge.resetWeb();
       return;
     }
     if (act === 'pinToggle') {
       if (S.key) {
         if (!confirm('关闭密码锁后，打开软件不再需要输密码。\n确定关闭？')) return;
         try { await migratePhotos(S.key, null); } catch (err) { return toast('照片转换失败，未关闭密码锁', 3200); }
-        S.key = null; S.salt = null; await persistNow(); openMore();
+        S.key = null; S.salt = null; await persistNow(); renderMore();
         return toast('密码锁已关闭，下次打开免输密码', 2600);
       } else {
         const a = prompt('设置密码（6~16 位数字，请记牢）'); if (a == null) return;
@@ -1052,16 +1053,15 @@
         if (a !== prompt('再输一遍密码')) return toast('两次输入不一样');
         const salt = C.newSalt(), key = await C.deriveKey(a, salt);
         try { await migratePhotos(null, key); } catch (err) { return toast('照片加密失败，未开启密码锁', 3200); }
-        S.key = key; S.salt = salt; await persistNow(); openMore();
+        S.key = key; S.salt = salt; await persistNow(); renderMore();
         return toast('密码锁已开启，数据已全部加密', 2800);
       }
     }
-    if (act === 'autonext') { S.autoNext = !S.autoNext; persist(); return openMore(); }
-    if (act === 'weather') { close('mMore'); toast('正在查询今日天气…', 1500); return checkMorningWeather(true); }
-    if (act === 'cacheMap') { close('mMore'); return cacheAreaTiles(); }
-    if (act === 'clrCache') { close('mMore'); await tileClear(); return toast('已清理离线地图缓存'); }
+    if (act === 'autonext') { S.autoNext = !S.autoNext; persist(); return renderMore(); }
+    if (act === 'weather') { switchTab('map'); toast('正在查询今日天气…', 1500); return checkMorningWeather(true); }
+    if (act === 'cacheMap') { switchTab('map'); return cacheAreaTiles(); }
+    if (act === 'clrCache') { await tileClear(); return toast('已清理离线地图缓存'); }
     if (act === 'bak') {
-      close('mMore');
       let key = S.key, salt = S.salt;
       if (!key) {
         const pw = prompt('给这份备份设一个密码（6~16 位数字，恢复时要用）');
@@ -1073,14 +1073,13 @@
       download('找表地图_备份_' + stamp() + '.json', JSON.stringify({ app: 'metmap', v: 2, salt, box }), 'application/json');
       return toast('已加密备份。恢复到任何手机都要同一个密码', 3600);
     }
-    if (act === 'csv') { close('mMore'); if (confirm('CSV 是明文（含姓名、电话、地址）。\n确认导出？导完记得删掉。')) { download('台区用户_' + stamp() + '.csv', C.toCsv(S.cs), 'text/csv'); toast('已导出 CSV'); } return; }
-    if (act === 'kml') { close('mMore'); if (!doneCnt) return toast('还没有定位的户，导出来是空的'); download('台区用户_' + stamp() + '.kml', C.toKml(S.cs, { name: '台区用户' }), 'application/vnd.google-earth.kml+xml'); return toast('已导出 KML（' + doneCnt + ' 个点），可以导进奥维', 3200); }
-    if (act === 'inkml') { close('mMore'); kmlPts = kmlRes = null; $('kmlPrev').style.display = $('kmlHint').style.display = 'none'; $('kmlFile').value = ''; return open('mKml'); }
-    if (act === 'undo') { if (!undoSnap || !confirm('回到上次导入之前的样子？')) return; S.cs = JSON.parse(undoSnap).map(norm); undoSnap = null; S.sel = null; rebuildIndex(); persist(); close('mMore'); renderList(); M.draw(); return toast('已撤销'); }
-    if (act === 'demo') { close('mMore'); return clearDemo(); }
-    if (act === 'clr') { if (!confirm('清空所有用户和定位？不可撤销，建议先「加密备份」。')) return; S.cs = []; S.sel = null; rebuildIndex(); persist(); close('mMore'); renderList(); M.draw(); return toast('已清空'); }
+    if (act === 'csv') { if (confirm('CSV 是明文（含姓名、电话、地址）。\n确认导出？导完记得删掉。')) { download('台区用户_' + stamp() + '.csv', C.toCsv(S.cs), 'text/csv'); toast('已导出 CSV'); } return; }
+    if (act === 'kml') { if (!doneCnt) return toast('还没有定位的户，导出来是空的'); download('台区用户_' + stamp() + '.kml', C.toKml(S.cs, { name: '台区用户' }), 'application/vnd.google-earth.kml+xml'); return toast('已导出 KML（' + doneCnt + ' 个点），可以导进奥维', 3200); }
+    if (act === 'inkml') { kmlPts = kmlRes = null; $('kmlPrev').style.display = $('kmlHint').style.display = 'none'; $('kmlFile').value = ''; return open('mKml'); }
+    if (act === 'undo') { if (!undoSnap || !confirm('回到上次导入之前的样子？')) return; S.cs = JSON.parse(undoSnap).map(norm); undoSnap = null; S.sel = null; rebuildIndex(); persist(); renderMore(); renderList(); M.draw(); return toast('已撤销'); }
+    if (act === 'demo') { clearDemo(); return renderMore(); }
+    if (act === 'clr') { if (!confirm('清空所有用户和定位？不可撤销，建议先「加密备份」。')) return; S.cs = []; S.sel = null; rebuildIndex(); persist(); renderMore(); renderList(); M.draw(); return toast('已清空'); }
     if (act === 'tdt') {
-      close('mMore');
       const k = prompt('更换天地图 key（留空则恢复内置默认 key）', TDT_TK);
       if (k === null) return; TDT_TK = k.trim() || DEF_TDT;
       try { k.trim() ? localStorage.setItem('metmap.tdt', TDT_TK) : localStorage.removeItem('metmap.tdt'); } catch (e) {}
@@ -1095,13 +1094,13 @@
           const data = await C.unseal(await C.deriveKey(prompt('输入这份备份的密码') || '', d.salt), d.box);
           if (!data || !Array.isArray(data.cs)) throw 0;
           if (!confirm('恢复会替换当前的 ' + S.cs.length + ' 户，继续？')) return;
-          S.cs = data.cs.map(norm); S.sel = null; rebuildIndex(); persist(); close('mMore'); renderList(); M.draw(); toast('恢复了 ' + S.cs.length + ' 户');
+          S.cs = data.cs.map(norm); S.sel = null; rebuildIndex(); persist(); renderMore(); renderList(); M.draw(); toast('恢复了 ' + S.cs.length + ' 户');
         } catch (err) { toast('恢复失败：密码不对或文件不对', 3200); }
       };
       return inp.click();
     }
     if (act === 'pin') {
-      close('mMore'); const a = prompt('输入新密码（6~16 位数字）'); if (a == null) return;
+      const a = prompt('输入新密码（6~16 位数字）'); if (a == null) return;
       if (!/^\d{6,16}$/.test(a)) return toast('要 6~16 位数字');
       if (a !== prompt('再输一遍新密码')) return toast('两次不一样');
       const salt = C.newSalt(), key = await C.deriveKey(a, salt);
@@ -1111,37 +1110,23 @@
     }
   }
 
-  /* ================= 底部面板拖动 & 启动接线 ================= */
-  function setSheet(h, anim) {
-    const s = $('sheet'), H = Math.round(window.innerHeight || 780);
-    h = Math.min(Math.round(H * 0.86), Math.max(Math.round(H * 0.14), Math.round(h)));
-    s.style.transition = anim === false ? 'none' : 'height .2s ease'; s.style.height = h + 'px';
-    document.documentElement.style.setProperty('--sheet-h', h + 'px'); s.classList.toggle('tall', h > H * 0.55);
-    if (M) M.draw();
+  /* ================= 底部导航栏分页 & 启动接线 ================= */
+  function switchTab(tab) {
+    S.tab = tab || 'map';
+    const app = $('app');
+    app.classList.remove('tab-map', 'tab-users', 'tab-jobs', 'tab-more');
+    app.classList.add('tab-' + S.tab);
+    document.querySelectorAll('#tabbar .tab').forEach(b => b.classList.toggle('on', b.getAttribute('data-tab') === S.tab));
+    if (S.tab === 'jobs') { S.filter = 'job'; syncChips(); renderList(); }
+    else if (S.tab === 'users') { if (S.filter === 'job') S.filter = 'all'; syncChips(); renderList(); }
+    else if (S.tab === 'more') renderMore();
+    else if (S.tab === 'map' && M) M.resize();
   }
-  const sheetH = () => { const r = $('sheet').getBoundingClientRect().height, st = parseFloat($('sheet').style.height); return r > 0 ? r : (isFinite(st) && st > 0 ? st : (window.innerHeight || 780) * 0.44); };
-  function setupSheetDrag() {
-    const s = $('sheet'), handles = [$('grip'), document.querySelector('.sheet-head')].filter(Boolean);
-    let sy = 0, sh = 0, drag = false, moved = false;
-    const pt = e => e.touches ? e.touches[0].clientY : e.clientY;
-    const down = e => { if (e.button !== undefined && e.button !== 0) return; drag = true; moved = false; sy = pt(e); sh = sheetH(); s.style.transition = 'none'; try { e.currentTarget.setPointerCapture(e.pointerId); } catch (err) {} e.preventDefault(); };
-    const move = e => { if (!drag) return; const d = sy - pt(e); if (Math.abs(d) > 4) moved = true; setSheet(sh + d, false); e.preventDefault(); };
-    const up = () => {
-      if (!drag) return; drag = false; const h = sheetH(), H = window.innerHeight || 780;
-      if (!moved) return setSheet(h > H * 0.55 ? H * 0.45 : H * 0.80);
-      setSheet([Math.round(H * 0.22), Math.round(H * 0.45), Math.round(H * 0.80)].reduce((a, b) => Math.abs(b - h) < Math.abs(a - h) ? b : a));
-    };
-    const ev = window.PointerEvent ? ['pointerdown', 'pointermove', 'pointerup', 'pointercancel'] : ['touchstart', 'touchmove', 'touchend', 'touchcancel'];
-    handles.forEach(el => el.addEventListener(ev[0], down, { passive: false }));
-    window.addEventListener(ev[1], move, { passive: false }); window.addEventListener(ev[2], up); window.addEventListener(ev[3], () => { drag = false; });
-    window.addEventListener('resize', () => { if (s.style.height) setSheet(sheetH(), false); });
-  }
-
   const syncChips = () => document.querySelectorAll('.chip[data-f]').forEach(b => b.classList.toggle('on', b.getAttribute('data-f') === S.filter));
   function enterApp() {
     S.locked = false; $('lock').style.display = 'none'; $('app').classList.remove('hidden');
-    initMap(); buildTiles(); syncChips(); setSheet((window.innerHeight || 780) * 0.45, false); renderList(); M.resize();
-    if (demoCnt) setTimeout(() => toast('示例数据：点「导入」换成你自己的名单', 3200), 800);
+    initMap(); buildTiles(); syncChips(); switchTab('map'); renderList(); M.resize();
+    if (demoCnt) setTimeout(() => toast('示例数据：点底部「用户 → 导入」换成你的名单', 3200), 800);
     // 每天第一次打开自动提醒今日天气
     setTimeout(() => checkMorningWeather(false), 900);
     // 每次打开 App 静默查一次更新：有新版且未被跳过才弹窗，没新版或没网不打扰
@@ -1152,24 +1137,37 @@
   }
   function bindUI() {
     const q = $('q'); let qt = 0;
-    q.oninput = () => { S.q = q.value.trim(); $('btnClear').style.display = S.q ? 'block' : 'none'; clearTimeout(qt); qt = setTimeout(renderList, 60); };
+    q.oninput = () => {
+      S.q = q.value.trim(); $('btnClear').style.display = S.q ? 'block' : 'none';
+      if (S.q && S.tab === 'map') switchTab('users');
+      clearTimeout(qt); qt = setTimeout(renderList, 60);
+    };
     q.onkeydown = e => {
       if (e.key !== 'Enter') return; e.preventDefault(); const arr = filtered();
-      if (arr.length === 1) onRowClick(arr[0].id); else if (arr.length > 1) setSheet((window.innerHeight || 780) * 0.8); else toast('没找到这个人'); q.blur();
+      if (arr.length === 1) onRowClick(arr[0].id); else if (arr.length > 1) switchTab('users'); else toast('没找到这个人'); q.blur();
     };
     $('btnClear').onclick = () => { q.value = ''; S.q = ''; $('btnClear').style.display = 'none'; renderList(); q.focus(); };
     $('list').onclick = e => {
       if (e.target && e.target.id === 'demoClear') return clearDemo();
+      const dnBtn = e.target.closest && e.target.closest('button[data-done]');
+      if (dnBtn) { e.stopPropagation(); return window.MM.toggleJob(dnBtn.getAttribute('data-done')); }
       const goBtn = e.target.closest && e.target.closest('button[data-go]');
       if (goBtn) { e.stopPropagation(); return window.MM.go(goBtn.getAttribute('data-go')); }
       const bdBtn = e.target.closest && e.target.closest('button[data-bind]');
       if (bdBtn) { e.stopPropagation(); return bindFor(bdBtn.getAttribute('data-bind'), null); }
       const row = e.target.closest && e.target.closest('.row'); if (row) onRowClick(row.getAttribute('data-id'));
     };
-    document.querySelectorAll('.chip[data-f]').forEach(b => b.onclick = () => { S.filter = b.getAttribute('data-f'); syncChips(); persist(); renderList(); });
-    $('btnLayer').onclick = cycleTile; $('btnLoc').onclick = locateMe; $('btnMore').onclick = openMore;
+    document.querySelectorAll('#tabbar .tab').forEach(b => b.onclick = () => switchTab(b.getAttribute('data-tab')));
+    document.querySelectorAll('.chip[data-f]').forEach(b => b.onclick = () => {
+      S.filter = b.getAttribute('data-f');
+      if (S.filter === 'job' && S.tab !== 'jobs') return switchTab('jobs');
+      syncChips(); persist(); renderList();
+    });
+    $('btnLayer').onclick = cycleTile; $('btnLoc').onclick = locateMe;
+    $('btnAdd').onclick = () => {
+      const nc = norm({ n: '' }); S.cs.unshift(nc); rebuildIndex(); persist(); openDetail(nc.id);
+    };
     $('btnImport').onclick = () => { $('impPrev').style.display = 'none'; $('impText').value = ''; parsed = null; open('mImport'); };
-    setupSheetDrag();
     $('impCancel').onclick = () => close('mImport'); $('impParse').onclick = doParse; $('impOk').onclick = doImport;
     $('impFile').onchange = e => { const f = e.target.files && e.target.files[0]; if (f) f.text().then(t => { $('impText').value = t; doParse(); }); };
     $('btnBindCancel').onclick = () => { closeBind(); M.draw(); }; $('btnBindOk').onclick = () => confirmBind(false);
@@ -1191,9 +1189,9 @@
     $('dSave').onclick = saveDetail; $('dClose').onclick = () => { revokePh(); close('mDetail'); };
     $('dLocate').onclick = () => {
       const c = byId(editId); revokePh(); close('mDetail'); if (!c) return;
-      if (c.lat != null) { S.sel = c.id; renderList(); M.flyTo(c.lat, c.lng, Math.max(M.getZoom(), 17), 350); setTimeout(() => openPop(c.id), 360); } else bindFor(c.id, null);
+      if (c.lat != null) { S.sel = c.id; switchTab('map'); renderList(); M.flyTo(c.lat, c.lng, Math.max(M.getZoom(), 17), 350); setTimeout(() => openPop(c.id), 360); } else bindFor(c.id, null);
     };
-    $('moreClose').onclick = () => close('mMore'); $('moreBody').onclick = onMoreClick;
+    $('moreBody').onclick = onMoreClick;
     $('updClose').onclick = () => close('mUpd');
     $('kmlCancel').onclick = () => close('mKml'); $('kmlPreview').onclick = () => doKmlPreview(false); $('kmlOk').onclick = applyKml;
     $('kmlFile').onchange = () => { kmlPts = kmlRes = null; doKmlPreview(true); };

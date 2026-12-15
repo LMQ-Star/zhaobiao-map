@@ -101,16 +101,16 @@ async function connectCDP(port) {
     const zCheck = await cdp.ev(`(() => { const w0 = document.querySelector('#map img')?.src; btnZoomIn.click(); btnZoomOut.click(); btnEye.click(); const off = btnEye.classList.contains('off'); btnEye.click(); return !!w0 && off && !btnEye.classList.contains('off') && selVillage.options.length > 2; })()`);
     ok('单手缩放、小眼睛显隐与按村文件夹筛选可用', zCheck);
 
-    // 面板拖动
-    const sheetRes = await cdp.ev(`(() => {
-      const s = document.getElementById('sheet'), g = document.getElementById('grip');
-      s.style.height = '343px';
-      g.dispatchEvent(new PointerEvent('pointerdown', { bubbles:true, cancelable:true, clientY:600, clientX:100, pointerId:1 }));
-      window.dispatchEvent(new PointerEvent('pointermove', { bubbles:true, cancelable:true, clientY:350, clientX:100, pointerId:1 }));
-      window.dispatchEvent(new PointerEvent('pointerup', { bubbles:true, cancelable:true, clientY:350, clientX:100, pointerId:1 }));
-      return { h: parseInt(s.style.height), v: document.documentElement.style.getPropertyValue('--sheet-h') };
+    // 底部 4 Tab 导航栏切换（全屏地图 / 用户 / 待办 / 更多）
+    const tabRes = await cdp.ev(`(() => {
+      const m0 = app.classList.contains('tab-map') && getComputedStyle(sheet).display === 'none';
+      tabUsers.click(); const u1 = app.classList.contains('tab-users') && getComputedStyle(sheet).display === 'flex';
+      tabJobs.click(); const j1 = app.classList.contains('tab-jobs') && listTitle.textContent === '今日待办';
+      btnMore.click(); const r1 = app.classList.contains('tab-more') && getComputedStyle(pageMore).display === 'flex';
+      tabMap.click(); const m1 = app.classList.contains('tab-map') && getComputedStyle(sheet).display === 'none';
+      return { m0, u1, j1, r1, m1 };
     })()`);
-    ok('底部面板拖动生效并吸附高档', sheetRes.h >= 600 && sheetRes.v.includes('px'), JSON.stringify(sheetRes));
+    ok('底部导航栏 4 大页切换正常且地图全屏无遮挡', tabRes.m0 && tabRes.u1 && tabRes.j1 && tabRes.r1 && tabRes.m1, JSON.stringify(tabRes));
 
     // 搜索
     await cdp.ev(`q.value='刘'; q.dispatchEvent(new Event('input'));`);
@@ -172,7 +172,7 @@ async function connectCDP(port) {
     await cdp.ev(`document.querySelector('[data-act="upd"]').click();`);
     await sleep(200);
     ok('更新弹窗含「此版不提醒」且触发热更新', await cdp.ev(`mUpd.classList.contains('on') && getComputedStyle(updSkip).display !== 'none' && updBody.textContent.includes('测试新版') && (updGo.click(), window._upd && window._upd.t === 'html' && window._upd.v === '1.3')`));
-    await cdp.ev(`moreClose.click(); delete window.AndroidBridge;`);
+    await cdp.ev(`tabMap.click(); delete window.AndroidBridge;`);
 
     // 同大屋一键批量定位验证（示例数据「东冲」有 2 户未定位：陈小平、阳玉兰）
     const houseRes = await cdp.ev(`(() => {
@@ -204,7 +204,7 @@ async function connectCDP(port) {
     // 在设置里开启密码锁 → 上锁 → 错密码 → 对密码 → 关闭密码锁
     await cdp.ev(`btnMore.click();`);
     await sleep(100);
-    ok('更多菜单完整无 undefined', await cdp.ev(`mMore.classList.contains('on') && moreBody.innerHTML.includes('KML') && !moreBody.innerHTML.includes('undefined')`));
+    ok('更多页面完整无 undefined', await cdp.ev(`app.classList.contains('tab-more') && moreBody.innerHTML.includes('KML') && !moreBody.innerHTML.includes('undefined')`));
     await cdp.ev(`document.querySelector('[data-act="pinToggle"]').click();`);
     await sleep(1000);
     ok('在设置里成功开启密码锁', await cdp.ev(`moreBody.innerHTML.includes('立即上锁') && !!localStorage.getItem('metmap.v2')`));
@@ -222,7 +222,7 @@ async function connectCDP(port) {
     await cdp.ev(`document.querySelector('[data-act="pinToggle"]').click();`);
     await sleep(400);
     ok('在设置里可关闭密码锁切回免密', await cdp.ev(`!localStorage.getItem('metmap.v2') && !!localStorage.getItem('metmap.plain')`));
-    await cdp.ev(`moreClose.click();`);
+    await cdp.ev(`tabUsers.click();`);
 
     // 奥维 KML 导入 & 覆盖 & 撤销
     await cdp.ev(`(() => {

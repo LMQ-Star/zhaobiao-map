@@ -1,17 +1,16 @@
 {
-  "webVer": "2.4",
+  "webVer": "2.5",
   "apkCode": 7,
   "apkName": "1.5.3",
   "notes": [
-    "顶部重新排版：搜索框配固定「导入」「更多」按钮，下面4个状态筛选一屏装完，不用再左右划来划去",
-    "把「影像/路网」「👁显隐」「定位/跟着我」「放大/缩小」全部移到地图右侧单手按钮列，大拇指一伸就点到",
-    "列表每行右侧直接加「导航 / 定位」快捷按钮，搜到人点一下直接高德导航，不用多点一步",
-    "点列表看地图时，抽屉太高会自动收低让出卫星图和气泡",
-    "详情弹窗顶部新增一键「拨打电话 / 拍现场照 / 记维修」，字段改为两列紧凑排布",
-    "「更多」菜单按常用/备份/设置分组，找功能更快"
+    "全新奥维同款底部导航栏：拆分为「🗺️ 地图 / 👥 用户 / 📋 待办 / ⚙️ 更多」4个独立页面",
+    "「地图」页彻底去掉遮挡的半屏用户栏，全屏高清卫星图看房找表视野翻倍，顶部仅留轻量悬浮搜索条",
+    "「用户」页全屏独立浏览，支持「＋新建」手工录户、按村/状态筛选、每行一键导航或定位，点人名自动切回全屏地图飞过去",
+    "「待办」页带红点计数角标，独立管理今日报修路线，修完一家点「✓修完」直接划掉",
+    "「更多」升级为全屏分组卡片页，找奥维导入、备份、更新、安全设置更一目了然"
   ],
-  "htmlUrl": "https://lmq-star.github.io/zhaobiao-map/dist/app.html,https://fastly.jsdelivr.net/gh/LMQ-Star/zhaobiao-map@v2.4/dist/app.html,https://raw.githubusercontent.com/LMQ-Star/zhaobiao-map/v2.4/dist/app.html",
-  "htmlSha256": "446d747b7b44b1ebd274f75fcefb24a4b97bdfea0d079c2e9badfa6d7c191dee",
-  "apkUrl": "https://lmq-star.github.io/zhaobiao-map/dist/app.apk,https://fastly.jsdelivr.net/gh/LMQ-Star/zhaobiao-map@v2.4/dist/app.apk,https://raw.githubusercontent.com/LMQ-Star/zhaobiao-map/v2.4/dist/app.apk",
-  "apkSha256": "6f2eb1315fca6f47556995259e7c6a70dfe55428a216db6dd217dc7a9cb865eb"
+  "htmlUrl": "https://lmq-star.github.io/zhaobiao-map/dist/app.html,https://fastly.jsdelivr.net/gh/LMQ-Star/zhaobiao-map@v2.5/dist/app.html,https://raw.githubusercontent.com/LMQ-Star/zhaobiao-map/v2.5/dist/app.html",
+  "htmlSha256": "3ba5381b8b0a2dc611ccd88d927d7e0d638254dcd5ffb7f92793e071ab16da98",
+  "apkUrl": "https://lmq-star.github.io/zhaobiao-map/dist/app.apk,https://fastly.jsdelivr.net/gh/LMQ-Star/zhaobiao-map@v2.5/dist/app.apk,https://raw.githubusercontent.com/LMQ-Star/zhaobiao-map/v2.5/dist/app.apk",
+  "apkSha256": "7766156da2f1f564114ba2e001f9fa21a4797b5c295532185cd2bb22477ed4e7"
 }
